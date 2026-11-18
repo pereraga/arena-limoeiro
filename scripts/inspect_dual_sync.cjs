@@ -1,11 +1,15 @@
 const fs = require('fs');
 const path = require('path');
 
-const targetDir = 'C:/Users/PC/.gemini/antigravity/scratch/arena-booking-system';
-const adminPath = path.join(targetDir, 'public/admin.html');
+const adminPath = path.join(__dirname, '..', 'public', 'admin.html');
 const content = fs.readFileSync(adminPath, 'utf8');
 
-const lines = content.split('\n');
-for (let j = 6730; j < 6870; j++) {
-  console.log(`${j+1}: ${lines[j]}`);
+const pos = content.indexOf('__arenaDualSyncHidden =');
+if (pos === -1) {
+  const p2 = content.indexOf('__arenaDualSyncHidden');
+  console.log('p2:', p2);
+  console.log(content.substring(p2 - 50, p2 + 2500));
+} else {
+  console.log('pos:', pos);
+  console.log(content.substring(pos - 50, pos + 2500));
 }

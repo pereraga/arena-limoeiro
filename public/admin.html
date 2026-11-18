@@ -7395,6 +7395,9 @@ document.addEventListener('DOMContentLoaded', () => {
     g.finishedAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     addMatchLog(g, 'Jogo encerrado', 'Partida encerrada às ' + g.finishedAt);
     saveAdminGameState();
+    if (typeof window.syncBookingToCloud === 'function') {
+      window.syncBookingToCloud(g, 'upsert');
+    }
     arenaToast('Partida finalizada com sucesso.');
   };
 
@@ -9282,10 +9285,12 @@ document.addEventListener('DOMContentLoaded', () => {
       // Transforma o botão imediatamente para Vermelho (Finalizar)
       const btn = document.getElementById('btn-main-action-' + id);
       if (btn) {
-        btn.className = "w-full sm:w-auto px-6 py-2.5 rounded-full font-bold text-xs text-white bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 shadow-md shadow-red-600/30 transition-all duration-300 active:scale-95 flex items-center justify-center gap-2 cursor-pointer";
+        btn.className = "px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full font-bold text-xs text-white bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 shadow-md shadow-red-600/30 transition-all duration-300 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0";
         btn.innerHTML = '<i class="fa-solid fa-check text-[11px]"></i> Finalizar';
         btn.title = "Finalizar partida";
       }
+      const zapBtn = document.getElementById("btn-zap-confirm-" + id);
+      if (zapBtn) zapBtn.style.display = "none";
 
       
       if (typeof window.saveAdminGameState === 'function') window.saveAdminGameState();
@@ -9608,7 +9613,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start pb-3 sm:pb-5 border-b border-slate-100">
           
           <!-- Bloco 1: Cartão de Horário (Destaque visual menta compacto no mobile) -->
-          <div class="lg:col-span-3 sm:max-w-xs w-full bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-50 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-emerald-200/60 flex flex-col justify-between shadow-xs sm:shadow-sm relative overflow-hidden">
+          <div class="lg:col-span-3 min-w-0 sm:max-w-xs w-full bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-50 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-emerald-200/60 flex flex-col justify-between shadow-xs sm:shadow-sm relative overflow-hidden">
             <div class="absolute -right-3 -top-3 w-16 h-16 bg-emerald-400/10 rounded-full blur-xl pointer-events-none"></div>
             <div class="flex items-center justify-between">
               <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">
@@ -9619,14 +9624,35 @@ document.addEventListener('DOMContentLoaded', () => {
               </span>
             </div>
 
-            <div class="my-1.5 sm:my-3">
-              <div class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight font-heading flex items-baseline gap-1">
+            <div class="my-1.5 sm:my-2.5">
+              <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight font-heading flex items-baseline gap-1">
                 ${startT}
                 <span class="text-xs sm:text-sm font-semibold text-slate-500">até ${endT}</span>
               </div>
               <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 font-medium truncate">
                 <i class="fa-solid fa-calendar-day text-emerald-600 text-[10px] sm:text-[11px]"></i> ${observation}
               </div>
+            </div>
+
+            <!-- Informação de Assinatura / Valor dentro do Horário Reservado -->
+            <div class="pt-2 pb-1.5 border-t border-emerald-200/60 flex items-center justify-between">
+              ${isMensalista ? `
+              <div>
+                <div class="text-[9px] font-black text-purple-700 uppercase tracking-wider">Assinatura</div>
+                <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-black text-purple-950 font-heading leading-tight">Mensalista</div>
+              </div>
+              <span class="inline-flex items-center text-[10px] font-black text-purple-800 bg-purple-100/90 px-2.5 py-0.5 rounded-lg border border-purple-200 shadow-2xs">
+                <i class="fa-solid fa-circle-check text-[9px] mr-1 text-purple-600"></i> Mensal
+              </span>
+              ` : `
+              <div>
+                <div class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Valor Contratado</div>
+                <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-extrabold text-slate-900 font-heading leading-tight">R$ ${currentTotalStr}</div>
+              </div>
+              <span class="inline-flex items-center text-[10px] px-2.5 py-0.5 rounded-lg font-bold shadow-2xs ${payBadgeClass}">
+                ${payBadgeIcon} ${payment}
+              </span>
+              `}
             </div>
 
             <!-- Cronômetro em tempo real do jogo -->
@@ -9637,7 +9663,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
 
           <!-- Bloco 2: Badges, Nome do Cliente e Acesso Rápido -->
-          <div class="lg:col-span-6 space-y-2 sm:space-y-3">
+          <div class="lg:col-span-5 min-w-0 space-y-2 sm:space-y-3">
             <!-- Badges em linha sem quebra irregular -->
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               ${showNextUpcomingBadge ? `
@@ -9717,30 +9743,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
           </div>
 
-          <!-- Bloco 3: Valor Financeiro e Botões de Ação -->
-          <div class="lg:col-span-3 flex lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-2.5 sm:gap-4 pt-1 sm:pt-0">
-            <div class="text-left lg:text-right">
-              ${isMensalista ? `
-              <div class="text-[10px] sm:text-[11px] font-black text-purple-700 uppercase tracking-wider">Assinatura</div>
-              <div id="mainPriceDisplay-${m.id}" class="text-xl sm:text-3xl font-extrabold text-purple-950 font-heading tracking-tight leading-tight">Mensalista</div>
-              <div class="flex items-center justify-start lg:justify-end gap-1.5 mt-0.5">
-                <span class="inline-flex items-center text-[10px] sm:text-[11px] font-black text-purple-800 bg-purple-50 px-2 py-0.2 sm:px-2.5 sm:py-0.5 rounded-lg border border-purple-200">
-                  <i class="fa-solid fa-circle-check text-[9px] sm:text-[10px] mr-1 text-purple-600"></i> Mensal
-                </span>
-              </div>
-              ` : `
-              <div class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Valor Contratado</div>
-              <div id="mainPriceDisplay-${m.id}" class="text-xl sm:text-3xl font-extrabold text-slate-900 font-heading tracking-tight leading-tight">R$ ${currentTotalStr}</div>
-              <div class="flex items-center justify-start lg:justify-end gap-1.5 mt-0.5">
-                <span class="inline-flex items-center text-[10px] sm:text-[11px] px-2 py-0.5 rounded ${payBadgeClass}">
-                  ${payBadgeIcon} ${payment}
-                </span>
-              </div>
-              `}
-            </div>
-
+          <!-- Bloco 3: Botões de Ação -->
+          <div class="lg:col-span-4 min-w-0 flex items-center justify-end gap-2 pt-1 sm:pt-0">
             <!-- BOTÕES DE AÇÃO: JUNTOS NO MOBILE (Detalhes e ações + Iniciar Jogo) -->
-            <div class="w-auto lg:w-full flex items-center justify-end gap-1.5">
+            <div class="w-full flex items-center justify-end gap-2 flex-nowrap">
               <!-- Botão Detalhes e Ações agrupado no Mobile -->
               <button type="button" onclick="toggleDetails('${m.id}')" class="flex sm:hidden items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition py-2 px-3 rounded-full active:scale-95 cursor-pointer shrink-0" title="Ver detalhes e ajustes">
                 <span>Detalhes</span>
@@ -9773,11 +9779,15 @@ document.addEventListener('DOMContentLoaded', () => {
                   </button>
                 </div>
               ` : (isLive ? `
-                <button type="button" id="btn-main-action-${m.id}" onclick="handleGameMainAction('${m.id}')" title="Finalizar partida" class="px-4 py-2 sm:px-6 sm:py-2.5 rounded-full font-bold text-xs text-white bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 shadow-md shadow-red-600/30 transition-all duration-300 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                <button type="button" id="btn-main-action-${m.id}" onclick="handleGameMainAction('${m.id}')" title="Finalizar partida" class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full font-bold text-xs text-white bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 shadow-md shadow-red-600/30 transition-all duration-300 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
                   <i class="fa-solid fa-check text-[11px]"></i> Finalizar
                 </button>
               ` : `
-                <button type="button" id="btn-main-action-${m.id}" onclick="handleGameMainAction('${m.id}')" title="Iniciar jogo na quadra" class="px-3.5 py-2 sm:px-6 sm:py-2.5 rounded-full font-bold text-xs text-white bg-emerald-700 hover:bg-emerald-600 shadow-md shadow-emerald-700/25 transition-all duration-300 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                <button type="button" id="btn-zap-confirm-${m.id}" onclick="window.sendBookingWhatsAppConfirmation('${m.id}')" class="px-3 py-1.5 sm:px-3 sm:py-2 rounded-full font-bold text-xs text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 hover:border-emerald-400 transition-all duration-200 active:scale-95 flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer shrink-0" title="Confirmar agendamento no WhatsApp">
+                  <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
+                  <span class="hidden xl:inline">Confirmar </span>WhatsApp
+                </button>
+                <button type="button" id="btn-main-action-${m.id}" onclick="handleGameMainAction('${m.id}')" title="Iniciar jogo na quadra" class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full font-bold text-xs text-white bg-emerald-700 hover:bg-emerald-600 shadow-md shadow-emerald-700/25 transition-all duration-300 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
                   <i class="fa-solid fa-play text-[10px]"></i> ${(isToday && nowTimeMin >= sMinStart && nowTimeMin < (sMinStart + 5)) ? ('Iniciar (' + ((sMinStart + 5) - nowTimeMin) + 'm)') : 'Iniciar Jogo'}
                 </button>
               `))}
@@ -9892,10 +9902,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <i class="fa-solid fa-file-contract text-slate-400"></i> Editar contrato
               </button>
 
-              <button type="button" onclick="window.sendBookingWhatsAppConfirmation('${m.id}')" class="w-full sm:w-auto px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 hover:border-emerald-400 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer truncate" title="Enviar mensagem de confirmação para o WhatsApp do cliente">
-                <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i> Confirmar WhatsApp
-              </button>
-            </div>
+              </div>
 
             <div class="contents sm:flex sm:items-center sm:gap-2">
               <button type="button" onclick="openNoShow('${m.id}')" class="w-full sm:w-auto px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-200 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer truncate">
@@ -13979,6 +13986,9 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     g.finishedAt = timeStr;
     addMatchLog(g, 'Partida encerrada', 'Jogo finalizado às ' + timeStr);
     saveAdminGameState();
+    if (typeof window.syncBookingToCloud === 'function') {
+      window.syncBookingToCloud(g, 'upsert');
+    }
     renderMovementMatches();
     renderCadastrosBookingsList();
     arenaToast('Partida finalizada com sucesso!');

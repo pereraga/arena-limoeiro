@@ -31,11 +31,11 @@ function setConfig({ appId, appName, url }) {
   console.log(`🌐 URL de Inicialização: ${url}`);
   console.log(`========================================`);
 
-  // 1. Atualiza build.gradle com appId e versão 5.7.0
+  // 1. Atualiza build.gradle com appId e versão 5.8.3
   let bg = fs.readFileSync(buildGradlePath, 'utf8');
   bg = bg.replace(/applicationId\s+["'][^"']+["']/, `applicationId "${appId}"`);
-  bg = bg.replace(/versionCode\s+\d+/, `versionCode 580`);
-  bg = bg.replace(/versionName\s+["'][^"']+["']/, `versionName "5.8.0"`);
+  bg = bg.replace(/versionCode\s+\d+/, `versionCode 583`);
+  bg = bg.replace(/versionName\s+["'][^"']+["']/, `versionName "5.8.3"`);
   fs.writeFileSync(buildGradlePath, bg, 'utf8');
 
   // 2. Atualiza strings.xml
@@ -167,7 +167,7 @@ async function main() {
     buildApk("ArenaLimoeiro-Controle.apk", true);
 
     console.log("\n🎉 CONCLUÍDO COM SUCESSO!");
-    console.log("Os 2 APKs v5.6.2 foram gerados e sincronizados:");
+    console.log("Os 2 APKs v5.8.3 foram gerados e sincronizados:");
     console.log("  1. ArenaLimoeiro-Cliente.apk  -> https://arenalimoeiro.vercel.app/");
     console.log("  2. ArenaLimoeiro-Controle.apk -> https://arenalimoeiro.vercel.app/adm-sec-x9k7-limoeiro-2026-auth");
     console.log("  3. Disponíveis para download direto pelo site ou pelo Desktop.");
