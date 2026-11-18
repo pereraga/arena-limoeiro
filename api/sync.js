@@ -274,6 +274,10 @@ export default async function handler(req, res) {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
       const { action, payload } = body;
 
+      // Invalida cache de memória para leituras GET subsequentes virem 100% atualizadas
+      memoryCache = null;
+      lastFetchTime = 0;
+
       // Executa escrita imediata e simultânea nos dois Bancos de Dados Supabase (DB1 e DB2)
       if (payload && action) {
         await dualWriteToSupabase(action, payload);

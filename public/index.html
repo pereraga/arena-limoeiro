@@ -606,21 +606,49 @@ footer{background:#06150e;color:#fff;padding:25px 0}.footer-inner{display:flex;j
 
   function setupClientRealtimeSync() {
     if (window.supabase && typeof window.supabase.createClient === 'function' && window.ARENA_CLOUD_DBS) {
-      try {
-        const client = _sbClient || window.supabase.createClient(window.ARENA_CLOUD_DBS.db2Url, window.ARENA_CLOUD_DBS.db2Key);
-        const channel = client.channel('arena_client_realtime');
-        channel
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
-            console.log('[Client Realtime] Atualização em tempo real recebida:', payload);
-            if (typeof loadBookingsFromDatabase === 'function') {
-              loadBookingsFromDatabase();
-            }
-          })
-          .subscribe();
-      } catch(e) {
-        console.warn('[Client Realtime] Aviso ao iniciar:', e);
-      }
+      const subscribeChannel = (dbUrl, dbKey, chName) => {
+        try {
+          const client = window.supabase.createClient(dbUrl, dbKey);
+          const channel = client.channel(chName);
+          channel
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
+              console.log('[Client Realtime ' + chName + '] Alteração em bookings:', payload);
+              if (typeof renderTimes === 'function') {
+                renderTimes();
+              } else if (typeof loadBookingsFromDatabase === 'function') {
+                loadBookingsFromDatabase();
+              }
+            })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'monthly_members' }, (payload) => {
+              console.log('[Client Realtime ' + chName + '] Alteração em monthly_members:', payload);
+              if (typeof renderTimes === 'function') {
+                renderTimes();
+              } else if (typeof loadBookingsFromDatabase === 'function') {
+                loadBookingsFromDatabase();
+              }
+            })
+            .subscribe();
+          return channel;
+        } catch(e) {
+          console.warn('[Client Realtime ' + chName + '] Aviso:', e);
+          return null;
+        }
+      };
+
+      window.__clientRealtimeCh2 = subscribeChannel(window.ARENA_CLOUD_DBS.db2Url, window.ARENA_CLOUD_DBS.db2Key, 'arena_client_rt_db2');
+      window.__clientRealtimeCh1 = subscribeChannel(window.ARENA_CLOUD_DBS.db1Url, window.ARENA_CLOUD_DBS.db1Key, 'arena_client_rt_db1');
     }
+
+    // BroadcastChannel cross-tab instantâneo (< 1ms)
+    try {
+      const bc = new BroadcastChannel('arena_limoeiro_sync');
+      bc.onmessage = function(ev) {
+        if (ev && ev.data && (ev.data.type === 'new_booking' || ev.data.type === 'booking_cancelled' || ev.data.type === 'game_updated')) {
+          console.log('[Broadcast] Atualização local recebida:', ev.data);
+          if (typeof renderTimes === 'function') renderTimes();
+        }
+      };
+    } catch(e) {}
   }
   setupClientRealtimeSync();
 
@@ -1870,6 +1898,12 @@ footer{background:#06150e;color:#fff;padding:25px 0}.footer-inner{display:flex;j
           writeDb(window.ARENA_CLOUD_DBS.db2Url, window.ARENA_CLOUD_DBS.db2Key),
           writeDb(window.ARENA_CLOUD_DBS.db1Url, window.ARENA_CLOUD_DBS.db1Key)
         ]);
+
+        // Disparo BroadcastChannel instantâneo para todas as abas abertas no navegador
+        try {
+          const bc = new BroadcastChannel('arena_limoeiro_sync');
+          bc.postMessage({ type: 'new_booking', booking: bookingPayload });
+        } catch(e) {}
       } catch (errBooking) {
         console.warn('Erro ao registrar agendamento:', errBooking);
       }
