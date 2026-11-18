@@ -6453,7 +6453,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. Carregamento de Bookings e MonthlyMembers
   // 100% Cloud Database: O banco de dados na nuvem (Supabase DB1 e DB2) é a fonte de verdade absoluta
   function getLoadedBookings() {
-    // Não carrega nada do localStorage local para evitar fantasmas ou dados dessincronizados
+    try {
+      const cached = localStorage.getItem('arena_cached_cloud_bookings_v1');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch(e) {}
     return [];
   }
 
@@ -6980,6 +6986,7 @@ document.addEventListener('DOMContentLoaded', () => {
           window.__lastBookingsSig = newSig;
           stateChanged = true;
           window.adminGameState.bookings = cleanBookings;
+          try { localStorage.setItem("arena_cached_cloud_bookings_v1", JSON.stringify(cleanBookings)); } catch(e) {}
         }
       }
 
