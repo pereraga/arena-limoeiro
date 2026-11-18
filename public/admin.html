@@ -4325,7 +4325,7 @@ print(resp.json())</code></pre>
 </script>
 
   <!-- Modal Monitor de Quadras -->
-  <div class="modal-backdrop" id="courtModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="courtModalTitle">
+  <div class="modal-backdrop" id="courtModalBackdrop" onclick="if(event.target.id==='courtModalBackdrop')closeCourtModal()" role="dialog" aria-modal="true" aria-labelledby="courtModalTitle">
     <div class="modal">
       <div class="modal-head">
         <div>
@@ -4715,7 +4715,7 @@ function courtFormatMoney(v) {
   return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 }
 
-window.renderCourtsMonitor = function renderCourtsMonitor() {
+function renderCourtsMonitor() {
   const grid = document.getElementById('courtGridContainer');
   if (!grid) return;
 
@@ -4723,7 +4723,7 @@ window.renderCourtsMonitor = function renderCourtsMonitor() {
   const statusFilter = document.getElementById('courtStatusFilter');
   const sortFilter = document.getElementById('courtSortFilter');
 
-  const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+  const q = String(searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
   const st = statusFilter ? statusFilter.value : 'all';
   const so = sortFilter ? sortFilter.value : 'custom';
 
@@ -4817,7 +4817,8 @@ window.renderCourtsMonitor = function renderCourtsMonitor() {
   }
 
   if (typeof renderCourtsBlocks === 'function') renderCourtsBlocks();
-};
+}
+window.renderCourtsMonitor = renderCourtsMonitor;
 
 
     
@@ -4858,23 +4859,38 @@ function openCourtModal(title, subtitle, formHtml, onConfirm) {
   const subEl = document.getElementById('courtModalSubtitle');
   const bodyEl = document.getElementById('courtModalBody');
   const confirmBtn = document.getElementById('courtModalConfirmBtn');
-  if (!backdrop) return;
-  titleEl.textContent = title;
-  subEl.textContent = subtitle;
-  bodyEl.innerHTML = `<form id="courtModalForm">${formHtml}</form>`;
-  confirmBtn.onclick = () => {
-    const form = document.getElementById('courtModalForm');
-    if (!form.reportValidity()) return;
-    const formData = new FormData(form);
-    if (typeof onConfirm === 'function') onConfirm(formData);
-  };
+  if (!backdrop) {
+    console.error('[openCourtModal] Backdrop #courtModalBackdrop não encontrado no DOM!');
+    return;
+  }
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = subtitle;
+  if (bodyEl) bodyEl.innerHTML = `<form id="courtModalForm">${formHtml}</form>`;
+  if (confirmBtn) {
+    confirmBtn.onclick = () => {
+      const form = document.getElementById('courtModalForm');
+      if (form && !form.reportValidity()) return;
+      const formData = form ? new FormData(form) : new FormData();
+      if (typeof onConfirm === 'function') onConfirm(formData);
+    };
+  }
+  backdrop.style.display = 'flex';
   backdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
 }
+window.openCourtModal = openCourtModal;
 
 function closeCourtModal() {
   const backdrop = document.getElementById('courtModalBackdrop');
-  if (backdrop) backdrop.classList.remove('open');
+  if (backdrop) {
+    backdrop.classList.remove('open');
+    backdrop.style.display = 'none';
+  }
+  document.body.style.overflow = '';
 }
+window.closeCourtModal = closeCourtModal;
+
+// closeCourtModal unificada acima
 
 function newCourtItem() {
   openCourtModal('Cadastrar novo espaço', 'Adicione uma quadra ou área de lazer ao monitor.', `
@@ -4913,42 +4929,120 @@ function newCourtItem() {
 }
 
 function editCourtItem(id) {
-  const c = courtState.courts.find(x => x.id === id);
-  if (!c) return;
-  const [open, close] = c.hours.split(' às ');
+  const courts = (typeof courtState !== 'undefined' && courtState && Array.isArray(courtState.courts) && courtState.courts.length)
+    ? courtState.courts
+    : (typeof courtInitialData !== 'undefined' ? courtInitialData : []);
+
+  const dbId = (typeof COURT_TO_DB_ID !== 'undefined' && COURT_TO_DB_ID[id]) ? COURT_TO_DB_ID[id] : id;
+  const canonicalId = (typeof DB_TO_COURT_ID !== 'undefined' && DB_TO_COURT_ID[id]) ? DB_TO_COURT_ID[id] : id;
+
+  let c = courts.find(x => x && (x.id === id || x.id === dbId || x.id === canonicalId || (x.dbId && (x.dbId === id || x.dbId === dbId))));
+  
+  if (!c) {
+    const key = (typeof DB_TO_COURT_ID !== 'undefined' && DB_TO_COURT_ID[id] ? DB_TO_COURT_ID[id] : id).toUpperCase();
+    c = courts.find(x => x && x.name && x.name.toUpperCase().includes(key));
+  }
+
+  if (!c) {
+    const def = (typeof courtInitialData !== 'undefined' ? courtInitialData.find(x => x.id === id || x.id === canonicalId) : null) || {
+      id: id,
+      name: 'Espaço ' + id,
+      type: 'Quadra poliesportiva',
+      floor: 'Grama Sintética',
+      capacity: '10 a 14 jogadores',
+      price: 100,
+      promo: 60,
+      promoStart: '09:00',
+      promoEnd: '16:00',
+      hours: '06:00 às 22:00',
+      status: 'operacional'
+    };
+    c = Object.assign({}, def);
+    if (typeof courtState !== 'undefined' && courtState && Array.isArray(courtState.courts)) {
+      courtState.courts.push(c);
+    }
+  }
+
+  const rawHours = String(c.hours || '06:00 às 22:00');
+  const parts = rawHours.includes(' às ') ? rawHours.split(' às ') : (rawHours.includes('-') ? rawHours.split('-') : ['06:00', '22:00']);
+  const open = (parts[0] || '06:00').trim();
+  const close = (parts[1] || '22:00').trim();
+
+  const cName = courtEsc(c.name || 'Espaço');
+  const cType = courtEsc(c.type || c.category_label || c.category || 'Quadra poliesportiva');
+  const cCap = courtEsc(c.capacity || '10 a 14 jogadores');
+  const cFloor = courtEsc(c.floor || 'Grama Sintética Profissional');
+  const cPrice = parseFloat(c.price || c.base_price_per_hour || 100);
+  const cPromo = parseFloat(c.promo || Math.round(cPrice * 0.6));
+  const cPromoStart = c.promoStart || '09:00';
+  const cPromoEnd = c.promoEnd || '16:00';
+  const cStatus = c.status || 'operacional';
+
   openCourtModal('Editar espaço', 'Atualize os dados exibidos no monitor operacional.', `
     <div class="form-grid">
-      <div class="field full"><label>Nome do espaço</label><input name="name" value="${courtEsc(c.name)}" required></div>
-      <div class="field"><label>Tipo</label><input name="type" value="${courtEsc(c.type)}" required></div>
-      <div class="field"><label>Capacidade</label><input name="capacity" value="${courtEsc(c.capacity)}" required></div>
-      <div class="field full"><label>Piso</label><input name="floor" value="${courtEsc(c.floor)}" required></div>
-      <div class="field"><label>Tarifa normal (R$)</label><input name="price" type="number" min="0" step="0.01" value="${c.price}" required></div>
-      <div class="field"><label>Tarifa promocional (R$)</label><input name="promo" type="number" min="0" step="0.01" value="${c.promo}"></div>
-      <div class="field"><label>Início da promoção</label><input name="promoStart" type="time" value="${c.promoStart}"></div>
-      <div class="field"><label>Fim da promoção</label><input name="promoEnd" type="time" value="${c.promoEnd}"></div>
-      <div class="field"><label>Abertura</label><input name="open" type="time" value="${open||'06:00'}"></div>
-      <div class="field"><label>Fechamento</label><input name="close" type="time" value="${close||'22:00'}"></div>
-      <div class="field full"><label>Status</label><select name="status"><option value="operacional" ${c.status==='operacional'?'selected':''}>Operacional</option><option value="pausada" ${c.status==='pausada'?'selected':''}>Pausada</option><option value="manutencao" ${c.status==='manutencao'?'selected':''}>Em manutenção</option></select></div>
+      <div class="field full"><label>Nome do espaço</label><input name="name" value="${cName}" required></div>
+      <div class="field"><label>Tipo</label><input name="type" value="${cType}" required></div>
+      <div class="field"><label>Capacidade</label><input name="capacity" value="${cCap}" required></div>
+      <div class="field full"><label>Piso</label><input name="floor" value="${cFloor}" required></div>
+      <div class="field"><label>Tarifa normal (R$)</label><input name="price" type="number" min="0" step="0.01" value="${cPrice}" required></div>
+      <div class="field"><label>Tarifa promocional (R$)</label><input name="promo" type="number" min="0" step="0.01" value="${cPromo}"></div>
+      <div class="field"><label>Início da promoção</label><input name="promoStart" type="time" value="${cPromoStart}"></div>
+      <div class="field"><label>Fim da promoção</label><input name="promoEnd" type="time" value="${cPromoEnd}"></div>
+      <div class="field"><label>Abertura</label><input name="open" type="time" value="${open}"></div>
+      <div class="field"><label>Fechamento</label><input name="close" type="time" value="${close}"></div>
+      <div class="field full"><label>Status</label><select name="status">
+        <option value="operacional" ${cStatus==='operacional'?'selected':''}>Operacional</option>
+        <option value="pausada" ${cStatus==='pausada'?'selected':''}>Pausada</option>
+        <option value="manutencao" ${cStatus==='manutencao'?'selected':''}>Em manutenção</option>
+      </select></div>
     </div>
   `, f => {
+    const updatedName = (f.get('name') || c.name || '').toUpperCase().trim();
+    const updatedPrice = parseFloat(f.get('price')) || cPrice;
+    const updatedPromo = parseFloat(f.get('promo')) || 0;
+    const updatedHours = (f.get('open') || open) + ' às ' + (f.get('close') || close);
+    const updatedStatus = f.get('status') || 'operacional';
+
     Object.assign(c, {
-      name: f.get('name').toUpperCase(),
-      type: f.get('type'),
-      capacity: f.get('capacity'),
-      floor: f.get('floor'),
-      price: +f.get('price'),
-      promo: +f.get('promo'),
-      promoStart: f.get('promoStart'),
-      promoEnd: f.get('promoEnd'),
-      hours: f.get('open') + ' às ' + f.get('close'),
-      status: f.get('status'),
+      name: updatedName,
+      type: f.get('type') || c.type,
+      capacity: f.get('capacity') || c.capacity,
+      floor: f.get('floor') || c.floor,
+      price: updatedPrice,
+      promo: updatedPromo,
+      promoStart: f.get('promoStart') || cPromoStart,
+      promoEnd: f.get('promoEnd') || cPromoEnd,
+      hours: updatedHours,
+      status: updatedStatus,
       __lastEditTs: Date.now()
     });
+
+    // Sincroniza também no spacesList
+    if (typeof spacesList !== 'undefined' && Array.isArray(spacesList)) {
+      const sp = spacesList.find(s => s.id === c.id || (typeof COURT_TO_DB_ID !== 'undefined' && COURT_TO_DB_ID[s.id] === c.id));
+      if (sp) {
+        sp.name = updatedName;
+        sp.normal = updatedPrice;
+        sp.promo = updatedPromo;
+        sp.promoStart = f.get('promoStart') || cPromoStart;
+        sp.promoEnd = f.get('promoEnd') || cPromoEnd;
+        sp.status = updatedStatus === 'operacional' ? 'active' : 'inactive';
+      }
+      try {
+        if (typeof SPACES_STORAGE_KEY !== 'undefined') {
+          localStorage.setItem(SPACES_STORAGE_KEY, JSON.stringify(spacesList));
+        }
+      } catch(e) {}
+    }
+
     persistCourtState(c.id);
     closeCourtModal();
+    if (typeof renderCourtsMonitor === 'function') renderCourtsMonitor();
+    if (typeof renderSpacesGrid === 'function') renderSpacesGrid();
     if (typeof showAdminToast === 'function') showAdminToast('Dados do espaço atualizados e transmitidos ao banco de dados!');
   });
 }
+window.editCourtItem = editCourtItem;
 
 function newCourtBlock(courtId = '') {
   const courtOpts = courtState.courts.map(c => `<option value="${c.id}" ${courtId===c.id?'selected':''}>${courtEsc(c.name)}</option>`).join('');
@@ -5069,10 +5163,13 @@ function initCourtsMonitorListeners() {
   const cSearch = document.getElementById('courtSearchInput');
   const cStatus = document.getElementById('courtStatusFilter');
   const cSort = document.getElementById('courtSortFilter');
-  if (cSearch) cSearch.addEventListener('input', renderCourtsMonitor);
-  if (cStatus) cStatus.addEventListener('change', renderCourtsMonitor);
-  if (cSort) cSort.addEventListener('change', renderCourtsMonitor);
-  if (typeof renderCourtsMonitor === 'function') renderCourtsMonitor();
+  const fn = (typeof renderCourtsMonitor === 'function') ? renderCourtsMonitor : window.renderCourtsMonitor;
+  if (fn) {
+    if (cSearch) cSearch.addEventListener('input', fn);
+    if (cStatus) cStatus.addEventListener('change', fn);
+    if (cSort) cSort.addEventListener('change', fn);
+    fn();
+  }
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialTab = urlParams.get('tab') || window.location.hash.replace('#', '');
@@ -5089,6 +5186,11 @@ if (document.readyState === 'loading') {
 
 window.courtState = courtState;
 window.renderCourtsMonitor = renderCourtsMonitor;
+window.openCourtModal = openCourtModal;
+window.closeCourtModal = closeCourtModal;
+window.editCourtItem = editCourtItem;
+window.newCourtBlock = newCourtBlock;
+window.newCourtItem = newCourtItem;
 </script>
 
 
