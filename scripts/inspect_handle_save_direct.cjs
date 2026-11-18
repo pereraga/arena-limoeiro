@@ -1,6 +1,11 @@
 const fs = require('fs');
-const path = 'C:/Users/PC/.gemini/antigravity/scratch/arena-booking-system/public/admin.html';
-const html = fs.readFileSync(path, 'utf8');
+const path = require('path');
 
-const pos = html.indexOf('function handleSaveDirectBooking');
-console.log(html.substring(pos, pos + 2500));
+const targetDir = 'C:/Users/PC/.gemini/antigravity/scratch/arena-booking-system';
+const adminPath = path.join(targetDir, 'public/admin.html');
+const content = fs.readFileSync(adminPath, 'utf8');
+
+const lines = content.split('\n');
+for (let i = 12788; i < 12890; i++) {
+  console.log(`${i+1}: ${lines[i]}`);
+}

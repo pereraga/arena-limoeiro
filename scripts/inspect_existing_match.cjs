@@ -1,11 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 
-const adminPath = path.join(__dirname, '..', 'public', 'admin.html');
+const targetDir = 'C:/Users/PC/.gemini/antigravity/scratch/arena-booking-system';
+const adminPath = path.join(targetDir, 'public/admin.html');
 const content = fs.readFileSync(adminPath, 'utf8');
 
-const sIdx = content.indexOf('function getMatchesForDate(dateStr) {');
-const chunk = content.substring(sIdx, sIdx + 4500);
-
-const findExisting = chunk.indexOf('const existing = matches.find');
-console.log(chunk.substring(findExisting - 50, findExisting + 400));
+const script = `
+// Let's inspect where getMatchesForDate filters by status:
+`;
+const lines = content.split('\n');
+for (let i = 7090; i < 7110; i++) {
+  console.log(`${i+1}: ${lines[i]}`);
+}

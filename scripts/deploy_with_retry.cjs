@@ -9,7 +9,7 @@ for (let attempt = 1; attempt <= 5; attempt++) {
     const output = execSync('npx vercel --prod --yes', {
       cwd: projectDir,
       encoding: 'utf8',
-      timeout: 120000
+      timeout: 300000
     });
     console.log('Deploy succeeded!');
     console.log(output);
