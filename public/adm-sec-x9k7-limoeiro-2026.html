@@ -1721,16 +1721,16 @@
       <section class="toolbar">
         <div class="search">
           <span>⌕</span>
-          <input id="courtSearchInput" type="search" placeholder="Buscar por nome ou modalidade…">
+          <input id="courtSearchInput" type="search" oninput="if(typeof renderCourtsMonitor==='function')renderCourtsMonitor()" placeholder="Buscar por nome ou modalidade…">
         </div>
         <div class="filters">
-          <select id="courtStatusFilter" aria-label="Filtrar por status">
+          <select id="courtStatusFilter" onchange="if(typeof renderCourtsMonitor==='function')renderCourtsMonitor()" aria-label="Filtrar por status">
             <option value="all">Todos os status</option>
             <option value="operacional">Operacionais</option>
             <option value="pausada">Pausadas</option>
             <option value="manutencao">Em manutenção</option>
           </select>
-          <select id="courtSortFilter" aria-label="Ordenar">
+          <select id="courtSortFilter" onchange="if(typeof renderCourtsMonitor==='function')renderCourtsMonitor()" aria-label="Ordenar">
             <option value="custom" selected>Ordenação padrão</option>
             <option value="name">Ordenar por nome</option>
             <option value="price-asc">Menor valor normal</option>
@@ -1741,7 +1741,131 @@
       </section>
 
       <section class="grid-courts" id="courtGridContainer" aria-live="polite">
-        <!-- Renderizado dinamicamente via JS -->
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">FUT 5</div>
+              <h2>FUT 5 – SOCCER 5</h2>
+              <div class="court-type">Quadra poliesportiva</div>
+            </div>
+            <span class="status ">Operacional</span>
+          </div>
+          <div class="court-body">
+            <div class="metric"><label>Capacidade</label><strong>10 a 12 jogadores</strong><small>recomendada</small></div>
+            <div class="metric"><label>Piso</label><strong>Grama sintética monofilamento premium</strong><small>especificação</small></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 90 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 50 (09:00 às 16:00)</em></div>
+            <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
+          </div>
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('fut5')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('fut5')">Bloquear horário</button>
+          </div>
+        </article>
+
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">FUT 6</div>
+              <h2>FUT 6 – SOCCER 6</h2>
+              <div class="court-type">Quadra poliesportiva</div>
+            </div>
+            <span class="status ">Operacional</span>
+          </div>
+          <div class="court-body">
+            <div class="metric"><label>Capacidade</label><strong>12 a 14 jogadores</strong><small>recomendada</small></div>
+            <div class="metric"><label>Piso</label><strong>Grama sintética europeia 50 mm</strong><small>especificação</small></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 100 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 60 (09:00 às 16:00)</em></div>
+            <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
+          </div>
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('fut6')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('fut6')">Bloquear horário</button>
+          </div>
+        </article>
+
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">FUT 7</div>
+              <h2>FUT 7 – SOCCER 7</h2>
+              <div class="court-type">Quadra poliesportiva</div>
+            </div>
+            <span class="status ">Operacional</span>
+          </div>
+          <div class="court-body">
+            <div class="metric"><label>Capacidade</label><strong>14 a 20 jogadores</strong><small>recomendada</small></div>
+            <div class="metric"><label>Piso</label><strong>Grama sintética FIFA Quality Pro</strong><small>especificação</small></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 110 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 70 (09:00 às 16:00)</em></div>
+            <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
+          </div>
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('fut7')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('fut7')">Bloquear horário</button>
+          </div>
+        </article>
+
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">FUTMESA</div>
+              <h2>FOOT TABLE – FUTMESA</h2>
+              <div class="court-type">Área de jogos e lazer</div>
+            </div>
+            <span class="status ">Operacional</span>
+          </div>
+          <div class="court-body">
+            <div class="metric"><label>Capacidade</label><strong>2 a 4 jogadores</strong><small>recomendada</small></div>
+            <div class="metric"><label>Piso</label><strong>Mesa oficial curva com superfície antirreflexo</strong><small>especificação</small></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 35 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 25 (09:00 às 16:00)</em></div>
+            <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
+          </div>
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('futmesa')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('futmesa')">Bloquear horário</button>
+          </div>
+        </article>
+
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">AREIA</div>
+              <h2>AREIA – BEACH SPORTS</h2>
+              <div class="court-type">Quadra de areia tratada</div>
+            </div>
+            <span class="status ">Operacional</span>
+          </div>
+          <div class="court-body">
+            <div class="metric"><label>Capacidade</label><strong>4 a 8 jogadores</strong><small>recomendada</small></div>
+            <div class="metric"><label>Piso</label><strong>Areia fina lavada especial para futevôlei/beach tennis</strong><small>especificação</small></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 60 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 40 (09:00 às 16:00)</em></div>
+            <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
+          </div>
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('areia')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('areia')">Bloquear horário</button>
+          </div>
+        </article>
+
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">QUADRA</div>
+              <h2>QUADRA – ARENA CENTRAL</h2>
+              <div class="court-type">Campo society oficial</div>
+            </div>
+            <span class="status ">Operacional</span>
+          </div>
+          <div class="court-body">
+            <div class="metric"><label>Capacidade</label><strong>14 a 18 jogadores</strong><small>recomendada</small></div>
+            <div class="metric"><label>Piso</label><strong>Grama sintética bicomponente com amortecimento</strong><small>especificação</small></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 120 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 80 (09:00 às 16:00)</em></div>
+            <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
+          </div>
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('society')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('society')">Bloquear horário</button>
+          </div>
+        </article>
       </section>
 
       <section class="lower">
@@ -3652,7 +3776,7 @@ print(resp.json())</code></pre>
       });
       lucide.createIcons();
       if (typeof renderCadastrosClientes === 'function' && targetTab === 'cadastros') renderCadastrosClientes();
-      if (typeof renderCourtsMonitor === 'function' && targetTab === 'courts') renderCourtsMonitor();
+      if (typeof renderCourtsMonitor === 'function' && targetTab === 'courts') renderCourtsMonitor(); else if (typeof window.renderCourtsMonitor === 'function' && targetTab === 'courts') window.renderCourtsMonitor();
       if (targetTab === 'reports' && typeof window.atualizarRelatoriosOperacionais === 'function') window.atualizarRelatoriosOperacionais();
       if (typeof window.syncAllCourtSelectsAndPills === "function") window.syncAllCourtSelectsAndPills(); else if (typeof window.syncMovementCourtPillsAndFilter === "function") window.syncMovementCourtPillsAndFilter();
     }
@@ -4550,7 +4674,7 @@ function courtFormatMoney(v) {
   return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 }
 
-function renderCourtsMonitor() {
+window.renderCourtsMonitor = function renderCourtsMonitor() {
   const grid = document.getElementById('courtGridContainer');
   if (!grid) return;
 
@@ -4562,81 +4686,97 @@ function renderCourtsMonitor() {
   const st = statusFilter ? statusFilter.value : 'all';
   const so = sortFilter ? sortFilter.value : 'custom';
 
-  let arr = courtState.courts.filter(c => {
-    const mText = !q || c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q) || c.floor.toLowerCase().includes(q);
+  const courtList = (typeof courtState !== 'undefined' && courtState && Array.isArray(courtState.courts) && courtState.courts.length)
+    ? courtState.courts
+    : (typeof courtInitialData !== 'undefined' ? courtInitialData : []);
+
+  let arr = courtList.filter(c => {
+    if (!c) return false;
+    const cName = String(c.name || '').toLowerCase();
+    const cType = String(c.type || c.category_label || c.category || '').toLowerCase();
+    const cFloor = String(c.floor || '').toLowerCase();
+    const mText = !q || cName.includes(q) || cType.includes(q) || cFloor.includes(q);
     const mStatus = st === 'all' || c.status === st;
     return mText && mStatus;
   });
 
-  if (so === 'price-asc') arr.sort((a,b) => a.price - b.price);
-  else if (so === 'price-desc') arr.sort((a,b) => b.price - a.price);
-  else if (so === 'name') arr.sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
-  // se so === 'custom': não reordena, preserva a ordem personalizada de courtState.courts!
+  if (so === 'price-asc') arr.sort((a,b) => (parseFloat(a.price||a.base_price_per_hour||0)) - (parseFloat(b.price||b.base_price_per_hour||0)));
+  else if (so === 'price-desc') arr.sort((a,b) => (parseFloat(b.price||b.base_price_per_hour||0)) - (parseFloat(a.price||a.base_price_per_hour||0)));
+  else if (so === 'name') arr.sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'pt-BR'));
 
   const kpiTotal = document.getElementById('courtKpiTotal');
   const kpiActive = document.getElementById('courtKpiActive');
   const kpiBlocks = document.getElementById('courtKpiBlocks');
   const resultCount = document.getElementById('courtResultCount');
 
-  if (kpiTotal) kpiTotal.textContent = courtState.courts.length;
-  if (kpiActive) kpiActive.textContent = courtState.courts.filter(c => c.status === 'operacional').length;
-  if (kpiBlocks) kpiBlocks.textContent = courtState.blocks.length;
+  if (kpiTotal) kpiTotal.textContent = courtList.length;
+  if (kpiActive) kpiActive.textContent = courtList.filter(c => c && c.status === 'operacional').length;
+  if (kpiBlocks && typeof courtState !== 'undefined' && courtState && courtState.blocks) kpiBlocks.textContent = courtState.blocks.length;
   if (resultCount) resultCount.textContent = arr.length + (arr.length === 1 ? ' espaço' : ' espaços');
 
   if (!arr.length) {
-    grid.innerHTML = '<div class="empty"><b>Nenhum espaço encontrado</b>Tente ajustar a busca ou o filtro selecionado.</div>';
+    grid.innerHTML = '<div class="empty" style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #fff; border-radius: 12px; border: 1px dashed #cbd5e1;"><b>Nenhum espaço encontrado</b><p style="margin: 6px 0 0; color: #64748b; font-size: 13px;">Tente ajustar a busca ou o filtro selecionado.</p></div>';
   } else {
     grid.innerHTML = arr.map((c, idx) => {
-          const tag = c.name.split('–')[0].replace('FOOT TABLE', 'FUTMESA').trim();
-          const statusClass = c.status === 'pausada' ? 'paused' : (c.status === 'manutencao' ? 'maintenance' : '');
-          const statusLabel = c.status === 'pausada' ? 'Pausada' : (c.status === 'manutencao' ? 'Em manutenção' : 'Operacional');
-          return `
-            <article class="court">
-              <div class="court-top">
-                <div>
-                  <div class="court-tag">${courtEsc(tag)}</div>
-                  <h2>${courtEsc(c.name)}</h2>
-                  <div class="court-type">${courtEsc(c.type)}</div>
-                </div>
-                <span class="status ${statusClass}">${statusLabel}</span>
-              </div>
-              <div class="court-body">
-                <div class="metric">
-                  <label>Capacidade</label>
-                  <strong>${courtEsc(c.capacity)}</strong>
-                  <small>recomendada</small>
-                </div>
-                <div class="metric">
-                  <label>Piso</label>
-                  <strong>${courtEsc(c.floor)}</strong>
-                  <small>especificação</small>
-                </div>
-                <div class="rate">
-                  <div>
-                    <span>Tarifa normal</span>
-                    <strong>${courtFormatMoney(c.price)} <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong>
-                  </div>
-                  <em>Promo: ${courtFormatMoney(c.promo)} (${c.promoStart} às ${c.promoEnd})</em>
-                </div>
-                <div class="hours">
-                  <span>Funcionamento</span>
-                  <b>${courtEsc(c.hours)}</b>
-                </div>
-              </div>
+      const rawName = String(c.name || 'Quadra ' + (idx + 1));
+      let tag = rawName.includes('–') ? rawName.split('–')[0] : (rawName.includes('-') ? rawName.split('-')[0] : rawName);
+      tag = tag.replace('FOOT TABLE', 'FUTMESA').trim();
+      const statusClass = c.status === 'pausada' ? 'paused' : (c.status === 'manutencao' ? 'maintenance' : '');
+      const statusLabel = c.status === 'pausada' ? 'Pausada' : (c.status === 'manutencao' ? 'Em manutenção' : 'Operacional');
+      const capText = c.capacity || '10 a 14 jogadores';
+      const floorText = c.floor || 'Grama Sintética Profissional';
+      const hoursText = c.hours || '06:00 às 22:00';
+      const typeText = c.type || 'Quadra poliesportiva';
+      const priceVal = parseFloat(c.price || c.base_price_per_hour || c.normal || 100);
+      const promoVal = parseFloat(c.promo || Math.round(priceVal * 0.6));
+      const pStart = c.promoStart || '09:00';
+      const pEnd = c.promoEnd || '16:00';
 
-              
-
-              <div class="court-actions">
-                <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('${c.id}')">Editar espaço</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('${c.id}')">Bloquear horário</button>
+      return `
+        <article class="court">
+          <div class="court-top">
+            <div>
+              <div class="court-tag">${courtEsc(tag)}</div>
+              <h2>${courtEsc(rawName)}</h2>
+              <div class="court-type">${courtEsc(typeText)}</div>
+            </div>
+            <span class="status ${statusClass}">${statusLabel}</span>
+          </div>
+          <div class="court-body">
+            <div class="metric">
+              <label>Capacidade</label>
+              <strong>${courtEsc(capText)}</strong>
+              <small>recomendada</small>
+            </div>
+            <div class="metric">
+              <label>Piso</label>
+              <strong>${courtEsc(floorText)}</strong>
+              <small>especificação</small>
+            </div>
+            <div class="rate">
+              <div>
+                <span>Tarifa normal</span>
+                <strong>${courtFormatMoney(priceVal)} <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong>
               </div>
-            </article>
-          `;
-        }).join('');
+              <em>Promo: ${courtFormatMoney(promoVal)} (${pStart} às ${pEnd})</em>
+            </div>
+            <div class="hours">
+              <span>Funcionamento</span>
+              <b>${courtEsc(hoursText)}</b>
+            </div>
+          </div>
+
+          <div class="court-actions">
+            <button class="btn btn-soft btn-sm" type="button" onclick="editCourtItem('${c.id}')">Editar espaço</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="newCourtBlock('${c.id}')">Bloquear horário</button>
+          </div>
+        </article>
+      `;
+    }).join('');
   }
 
-  renderCourtsBlocks();
-}
+  if (typeof renderCourtsBlocks === 'function') renderCourtsBlocks();
+};
 
 
     
@@ -4884,7 +5024,7 @@ async function deleteCourtBlock(blockId) {
 }
 
 // Inicialização e listeners do Monitor de Quadras
-document.addEventListener('DOMContentLoaded', () => {
+function initCourtsMonitorListeners() {
   const cSearch = document.getElementById('courtSearchInput');
   const cStatus = document.getElementById('courtStatusFilter');
   const cSort = document.getElementById('courtSortFilter');
@@ -4898,7 +5038,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (initialTab && typeof showAdminTab === 'function' && tabsList.includes(initialTab)) {
     showAdminTab(initialTab);
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initCourtsMonitorListeners);
+} else {
+  initCourtsMonitorListeners();
+}
+
+window.courtState = courtState;
+window.renderCourtsMonitor = renderCourtsMonitor;
 </script>
 
 
