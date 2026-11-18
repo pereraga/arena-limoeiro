@@ -52,6 +52,8 @@
       db2Key: 'sb_publishable_fbvIo7C-gfP0pKRdvJcPIg_GfrizeAi',
       syncEndpoint: '/api/sync'
     };
+    window.cloudDbs = window.ARENA_CLOUD_DBS;
+    var cloudDbs = window.ARENA_CLOUD_DBS;
 
     // Helper oficial de data e formatação disponível no boot antes do primeiro frame
     window.getSystemToday = function() {
@@ -6597,6 +6599,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Ex: se hoje é dia 08, datas <= dia 04 são totalmente deletadas do banco e do cliente
   // ============================================================================
   window.purgeExpiredCloudBookings = async function() {
+    const cloudDbs = window.ARENA_CLOUD_DBS || window.cloudDbs;
     try {
       const todayStr = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : '2026-11-08';
       const [ty, tm, td] = todayStr.split('-').map(Number);
@@ -6881,6 +6884,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   window.pullDataFromCloudDatabases = async function() {
+    const cloudDbs = window.ARENA_CLOUD_DBS || window.cloudDbs;
     // Evita sobreposição de puxadas simultâneas
     if (window.__pullInProgress) return;
     const nowTs = Date.now();
