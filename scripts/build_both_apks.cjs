@@ -167,7 +167,7 @@ async function main() {
     buildApk("ArenaLimoeiro-Controle.apk", true);
 
     console.log("\n🎉 CONCLUÍDO COM SUCESSO!");
-    console.log("Os 2 APKs v5.8.5 foram gerados e sincronizados:");
+    console.log("Os 2 APKs v5.8.6 foram gerados e sincronizados:");
     console.log("  1. ArenaLimoeiro-Cliente.apk  -> https://arenalimoeiro.vercel.app/");
     console.log("  2. ArenaLimoeiro-Controle.apk -> https://arenalimoeiro.vercel.app/adm-sec-x9k7-limoeiro-2026-auth");
     console.log("  3. Disponíveis para download direto pelo site ou pelo Desktop.");

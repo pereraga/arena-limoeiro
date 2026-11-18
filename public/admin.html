@@ -1837,7 +1837,7 @@
           <div class="court-body">
             <div class="metric"><label>Capacidade</label><strong>4 a 8 jogadores</strong><small>recomendada</small></div>
             <div class="metric"><label>Piso</label><strong>Areia fina lavada especial para futevôlei/beach tennis</strong><small>especificação</small></div>
-            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 50 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 30 (09:00 às 16:00)</em></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 60 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 40 (09:00 às 16:00)</em></div>
             <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
           </div>
           <div class="court-actions">
@@ -1858,7 +1858,7 @@
           <div class="court-body">
             <div class="metric"><label>Capacidade</label><strong>14 a 18 jogadores</strong><small>recomendada</small></div>
             <div class="metric"><label>Piso</label><strong>Grama sintética bicomponente com amortecimento</strong><small>especificação</small></div>
-            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 60 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 40 (09:00 às 16:00)</em></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 120 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 80 (09:00 às 16:00)</em></div>
             <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
           </div>
           <div class="court-actions">
@@ -3984,8 +3984,8 @@ print(resp.json())</code></pre>
     { id: "fut6", name: "FUT 6 – SOCCER 6", category: "poliesportiva", categoryLabel: "Quadra Poliesportiva", description: "Dimensões ideais para times de 6 contra 6 com redes de proteção reforçadas.", normal: 100, promo: 60, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "green", icon: "⚽" },
     { id: "fut7", name: "FUT 7 – SOCCER 7", category: "poliesportiva", categoryLabel: "Quadra Poliesportiva", description: "Campo amplo para jogo 7x7 oficial, com placar digital e área técnica coberta.", normal: 110, promo: 70, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "green", icon: "⚽" },
     { id: "futmesa", name: "FOOT TABLE – FUTMESA", category: "futmesa", categoryLabel: "Futmesa & Lazer", description: "Mesa oficial curva com acabamento premium e área de jogo isolada.", normal: 35, promo: 25, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "blue", icon: "🏓" },
-    { id: "areia", name: "QUADRA DE AREIA", category: "beach", categoryLabel: "Arena Beach", description: "Areia fina tratada para futevôlei, beach tennis e vôlei de praia com duchas ao lado.", normal: 50, promo: 30, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "sand", icon: "🏖️" },
-    { id: "society", name: "QUADRA SOCIETY", category: "society", categoryLabel: "Futebol Society", description: "Campo society tradicional com grama sintética macia e vestiários exclusivos.", normal: 60, promo: 40, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "green", icon: "⚽" }
+    { id: "areia", name: "QUADRA DE AREIA", category: "beach", categoryLabel: "Arena Beach", description: "Areia fina tratada para futevôlei, beach tennis e vôlei de praia com duchas ao lado.", normal: 60, promo: 40, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "sand", icon: "🏖️" },
+    { id: "society", name: "QUADRA SOCIETY", category: "society", categoryLabel: "Futebol Society", description: "Campo society tradicional com grama sintética macia e vestiários exclusivos.", normal: 120, promo: 80, promoStart: "09:00", promoEnd: "16:00", status: "active", tone: "green", icon: "⚽" }
   ];
 
   const SPACES_STORAGE_KEY = 'arenaLimoeiroCadastrosAjustesV1';
@@ -4293,6 +4293,24 @@ print(resp.json())</code></pre>
 
         persistSpaces();
         renderSpacesGrid();
+
+        // Sincroniza em courtState.courts e transmite ao backend
+        if (typeof courtState !== 'undefined' && Array.isArray(courtState.courts)) {
+          const canonicalId = (typeof DB_TO_COURT_ID !== 'undefined' && DB_TO_COURT_ID[id]) ? DB_TO_COURT_ID[id] : id;
+          const targetCourt = courtState.courts.find(c => c && (c.id === id || c.id === canonicalId || (typeof COURT_TO_DB_ID !== 'undefined' && COURT_TO_DB_ID[c.id] === id)));
+          if (targetCourt) {
+            targetCourt.name = item.name.toUpperCase();
+            targetCourt.price = item.normal;
+            targetCourt.promo = item.promo || Math.round(item.normal * 0.6);
+            targetCourt.promoStart = item.promoStart || '09:00';
+            targetCourt.promoEnd = item.promoEnd || '16:00';
+            targetCourt.status = item.status === 'active' ? 'operacional' : 'pausada';
+            targetCourt.__lastEditTs = Date.now();
+            if (typeof persistCourtState === 'function') persistCourtState(targetCourt.id);
+          }
+          if (typeof renderCourtsMonitor === 'function') renderCourtsMonitor();
+        }
+
         closeSpaceModal();
         showToastSpaces(old ? 'Cadastro atualizado com sucesso.' : 'Novo espaço cadastrado com sucesso.');
       });
@@ -4321,6 +4339,8 @@ print(resp.json())</code></pre>
 
     renderSpacesGrid();
   })();
+  window.openSpaceModal = openSpaceModal;
+  window.editSpaceModal = editSpaceModal;
 
 </script>
 
@@ -4358,8 +4378,8 @@ const courtInitialData = [
  {id:'fut6',name:'FUT 6 – SOCCER 6',type:'Quadra poliesportiva',floor:'Grama sintética europeia 50 mm',capacity:'12 a 14 jogadores',price:100,promo:60,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
  {id:'fut7',name:'FUT 7 – SOCCER 7',type:'Quadra poliesportiva',floor:'Grama sintética FIFA Quality Pro',capacity:'14 a 20 jogadores',price:110,promo:70,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
  {id:'futmesa',name:'FOOT TABLE – FUTMESA',type:'Área de jogos e lazer',floor:'Mesa oficial curva com superfície antirreflexo',capacity:'2 a 4 jogadores',price:35,promo:25,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
- {id:'areia',name:'AREIA – BEACH SPORTS',type:'Quadra de areia tratada',floor:'Areia fina lavada especial para futevôlei/beach tennis',capacity:'4 a 8 jogadores',price:50,promo:30,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
- {id:'society',name:'QUADRA – ARENA CENTRAL',type:'Campo society oficial',floor:'Grama sintética bicomponente com amortecimento',capacity:'14 a 18 jogadores',price:60,promo:40,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'}
+ {id:'areia',name:'AREIA – BEACH SPORTS',type:'Quadra de areia tratada',floor:'Areia fina lavada especial para futevôlei/beach tennis',capacity:'4 a 8 jogadores',price:60,promo:40,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
+ {id:'society',name:'QUADRA – ARENA CENTRAL',type:'Campo society oficial',floor:'Grama sintética bicomponente com amortecimento',capacity:'14 a 18 jogadores',price:120,promo:80,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'}
 ];
 
 
@@ -4854,7 +4874,14 @@ window.renderCourtsMonitor = renderCourtsMonitor;
 }
 
 function openCourtModal(title, subtitle, formHtml, onConfirm) {
-  const backdrop = document.getElementById('courtModalBackdrop');
+  let backdrop = document.getElementById('courtModalBackdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'courtModalBackdrop';
+    backdrop.className = 'modal-backdrop';
+    backdrop.innerHTML = '<div class="modal"><div class="modal-head"><div><h3 id="courtModalTitle"></h3><p id="courtModalSubtitle"></p></div><button class="close" type="button" onclick="closeCourtModal()" aria-label="Fechar">✕</button></div><div class="modal-body" id="courtModalBody"></div><div class="modal-foot" id="courtModalFoot"><button class="btn btn-ghost" type="button" onclick="closeCourtModal()">Cancelar</button><button class="btn btn-primary" type="button" id="courtModalConfirmBtn">Salvar</button></div></div>';
+    document.body.appendChild(backdrop);
+  }
   const titleEl = document.getElementById('courtModalTitle');
   const subEl = document.getElementById('courtModalSubtitle');
   const bodyEl = document.getElementById('courtModalBody');
