@@ -170,6 +170,91 @@ async function dualWriteToSupabase(action, payload) {
   ]);
 }
 
+
+// Helper para gravação de quadras e configurações no Gist redundante
+async function updateCourtInGist(payload) {
+  if (!payload || (!payload.id && !payload.dbId)) return;
+  try {
+    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      headers: {
+        'Authorization': 'token ' + GIST_TOKEN,
+        'User-Agent': 'Arena-Limoeiro-Sync-Engine/2.0',
+        'Accept': 'application/vnd.github.v3+json'
+      },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) return;
+    const gist = await res.json();
+    const file = gist.files && gist.files[FILE_NAME];
+    if (!file || !file.content) return;
+    const data = JSON.parse(file.content);
+    if (!Array.isArray(data.courts)) data.courts = [];
+
+    const targetId = payload.id;
+    const targetDbId = payload.dbId;
+
+    let courtFound = false;
+    data.courts.forEach(c => {
+      if (c && (c.id === targetId || c.id === targetDbId || c.dbId === targetId || c.dbId === targetDbId)) {
+        courtFound = true;
+        if (payload.name) c.name = payload.name;
+        if (payload.price !== undefined || payload.base_price_per_hour !== undefined) {
+          const p = parseFloat(payload.price || payload.base_price_per_hour);
+          c.price = p;
+          c.basePricePerHour = p;
+          c.base_price_per_hour = p;
+        }
+        if (payload.promo !== undefined || payload.discount_price_per_hour !== undefined) {
+          const promo = parseFloat(payload.promo || payload.discount_price_per_hour);
+          c.promo = promo;
+          c.discountPricePerHour = promo;
+          c.discount_price_per_hour = promo;
+        }
+        if (payload.status) {
+          c.status = payload.status;
+          c.observation = payload.status;
+        }
+        if (payload.specs) {
+          c.specs = Object.assign({}, c.specs || {}, payload.specs);
+        }
+      }
+    });
+
+    if (!courtFound) {
+      data.courts.push({
+        id: targetId || targetDbId,
+        dbId: targetDbId || targetId,
+        name: payload.name || 'Quadra',
+        price: parseFloat(payload.price || payload.base_price_per_hour || 100),
+        basePricePerHour: parseFloat(payload.price || payload.base_price_per_hour || 100),
+        promo: parseFloat(payload.promo || payload.discount_price_per_hour || 60),
+        status: payload.status || 'operacional',
+        specs: payload.specs || {}
+      });
+    }
+
+    data.updated_at = new Date().toISOString();
+
+    await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': 'token ' + GIST_TOKEN,
+        'User-Agent': 'Arena-Limoeiro-Sync-Engine/2.0',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        files: {
+          [FILE_NAME]: {
+            content: JSON.stringify(data, null, 2)
+          }
+        }
+      })
+    });
+  } catch(e) {
+    console.warn('[updateCourtInGist Error]:', e.message);
+  }
+}
+
 let memoryCache = null;
 let lastFetchTime = 0;
 const CACHE_TTL_MS = 3000;
@@ -202,13 +287,63 @@ async function fetchCloudData(forceFresh = false) {
       });
       const monthly_members = mRes.ok ? await mRes.json() : [];
 
+      // Consulta quadras em DB2 e mescla com dados Gist
+      const cRes = await fetch(`${SUPABASE_DB2_URL}/rest/v1/courts?select=*&order=order_index.asc`, {
+        headers: {
+          apikey: SUPABASE_DB2_KEY,
+          Authorization: `Bearer ${SUPABASE_DB2_KEY}`,
+          Accept: 'application/json'
+        },
+        signal: AbortSignal.timeout(5000)
+      }).catch(() => null);
+      let courts = (cRes && cRes.ok) ? await cRes.json() : [];
+
+      // Enriquece / obtém quadras do Gist se necessário
+      try {
+        const gistRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+          headers: {
+            'Authorization': 'token ' + GIST_TOKEN,
+            'User-Agent': 'Arena-Limoeiro-Sync-Engine/2.0',
+            'Accept': 'application/vnd.github.v3+json'
+          },
+          signal: AbortSignal.timeout(4000)
+        });
+        if (gistRes.ok) {
+          const gist = await gistRes.json();
+          const file = gist.files && gist.files[FILE_NAME];
+          if (file && file.content) {
+            const gData = JSON.parse(file.content);
+            if (Array.isArray(gData.courts) && gData.courts.length) {
+              const gistMap = new Map();
+              gData.courts.forEach(gc => {
+                if (gc && gc.id) gistMap.set(gc.id, gc);
+                if (gc && gc.dbId) gistMap.set(gc.dbId, gc);
+              });
+
+              if (Array.isArray(courts) && courts.length > 0) {
+                courts.forEach(c => {
+                  const gm = gistMap.get(c.id);
+                  if (gm) {
+                    if (gm.name) c.name = gm.name;
+                    if (gm.price !== undefined) c.base_price_per_hour = gm.price;
+                    if (gm.promo !== undefined && c.specs) c.specs.discount_price_per_hour = gm.promo;
+                  }
+                });
+              } else {
+                courts = gData.courts;
+              }
+            }
+          }
+        }
+      } catch(e) {}
+
       const result = {
         version: '2.0-dual-supabase',
         updated_at: new Date().toISOString(),
         bookings: Array.isArray(bookings) ? bookings : [],
         monthly_members: Array.isArray(monthly_members) ? monthly_members : [],
         customers: [],
-        courts: []
+        courts: Array.isArray(courts) ? courts : []
       };
       memoryCache = result;
       lastFetchTime = now;
@@ -278,9 +413,12 @@ export default async function handler(req, res) {
       memoryCache = null;
       lastFetchTime = 0;
 
-      // Executa escrita imediata e simultânea nos dois Bancos de Dados Supabase (DB1 e DB2)
+      // Executa escrita imediata e simultânea nos dois Bancos de Dados Supabase (DB1 e DB2) e Gist
       if (payload && action) {
-        await dualWriteToSupabase(action, payload);
+        await Promise.allSettled([
+          dualWriteToSupabase(action, payload),
+          action === 'update_court' ? updateCourtInGist(payload) : Promise.resolve()
+        ]);
       }
 
       const responsePayload = {

@@ -1837,7 +1837,7 @@
           <div class="court-body">
             <div class="metric"><label>Capacidade</label><strong>4 a 8 jogadores</strong><small>recomendada</small></div>
             <div class="metric"><label>Piso</label><strong>Areia fina lavada especial para futevôlei/beach tennis</strong><small>especificação</small></div>
-            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 60 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 40 (09:00 às 16:00)</em></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 50 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 30 (09:00 às 16:00)</em></div>
             <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
           </div>
           <div class="court-actions">
@@ -1858,7 +1858,7 @@
           <div class="court-body">
             <div class="metric"><label>Capacidade</label><strong>14 a 18 jogadores</strong><small>recomendada</small></div>
             <div class="metric"><label>Piso</label><strong>Grama sintética bicomponente com amortecimento</strong><small>especificação</small></div>
-            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 120 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 80 (09:00 às 16:00)</em></div>
+            <div class="rate"><div><span>Tarifa normal</span><strong>R$ 60 <small style="font-size:11px;font-weight:normal;color:#64736b">/ hora</small></strong></div><em>Promo: R$ 40 (09:00 às 16:00)</em></div>
             <div class="hours"><span>Funcionamento</span><b>06:00 às 22:00</b></div>
           </div>
           <div class="court-actions">
@@ -4358,8 +4358,8 @@ const courtInitialData = [
  {id:'fut6',name:'FUT 6 – SOCCER 6',type:'Quadra poliesportiva',floor:'Grama sintética europeia 50 mm',capacity:'12 a 14 jogadores',price:100,promo:60,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
  {id:'fut7',name:'FUT 7 – SOCCER 7',type:'Quadra poliesportiva',floor:'Grama sintética FIFA Quality Pro',capacity:'14 a 20 jogadores',price:110,promo:70,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
  {id:'futmesa',name:'FOOT TABLE – FUTMESA',type:'Área de jogos e lazer',floor:'Mesa oficial curva com superfície antirreflexo',capacity:'2 a 4 jogadores',price:35,promo:25,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
- {id:'areia',name:'AREIA – BEACH SPORTS',type:'Quadra de areia tratada',floor:'Areia fina lavada especial para futevôlei/beach tennis',capacity:'4 a 8 jogadores',price:60,promo:40,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
- {id:'society',name:'QUADRA – ARENA CENTRAL',type:'Campo society oficial',floor:'Grama sintética bicomponente com amortecimento',capacity:'14 a 18 jogadores',price:120,promo:80,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'}
+ {id:'areia',name:'AREIA – BEACH SPORTS',type:'Quadra de areia tratada',floor:'Areia fina lavada especial para futevôlei/beach tennis',capacity:'4 a 8 jogadores',price:50,promo:30,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'},
+ {id:'society',name:'QUADRA – ARENA CENTRAL',type:'Campo society oficial',floor:'Grama sintética bicomponente com amortecimento',capacity:'14 a 18 jogadores',price:60,promo:40,promoStart:'09:00',promoEnd:'16:00',hours:'06:00 às 22:00',status:'operacional'}
 ];
 
 
@@ -4456,7 +4456,7 @@ window.pullCourtsFromCloud = async function() {
         // Prevalência de nome atualizado no Gist/Sync redundante ou Supabase
         const bestName = (syncMatch && syncMatch.name) ? syncMatch.name : (cc.name || '');
         const priceNum = parseFloat(syncMatch?.base_price_per_hour || syncMatch?.price || cc.base_price_per_hour) || 100;
-        const promoNum = parseFloat(cc.specs?.discount_price_per_hour) || parseFloat(cc.promo) || Math.round(priceNum * 0.6);
+        const promoNum = parseFloat(syncMatch?.discount_price_per_hour || syncMatch?.promo || cc.specs?.discount_price_per_hour || cc.promo) || Math.round(priceNum * 0.6);
         const pStart = cc.specs?.discount_start_time || '09:00';
         const pEnd = cc.specs?.discount_end_time || '16:00';
         const hOpen = cc.specs?.opening_time || '06:00';
@@ -4587,7 +4587,27 @@ async function persistCourtState(specificCourtId) {
     db2Key: 'sb_publishable_fbvIo7C-gfP0pKRdvJcPIg_GfrizeAi'
   };
 
-  // Dual-Write em tempo real para os 2 Bancos de Dados na Nuvem (DB1 e DB2)
+  // Sincroniza também spacesList (Aba Categorias e Modalidades)
+  if (typeof spacesList !== 'undefined' && Array.isArray(spacesList)) {
+    courtState.courts.forEach(c => {
+      const sp = spacesList.find(s => s.id === c.id || (typeof COURT_TO_DB_ID !== 'undefined' && COURT_TO_DB_ID[s.id] === c.id));
+      if (sp) {
+        sp.name = c.name;
+        sp.normal = parseFloat(c.price || sp.normal || 0);
+        sp.promo = parseFloat(c.promo || sp.promo || 0);
+        sp.promoStart = c.promoStart || sp.promoStart || '09:00';
+        sp.promoEnd = c.promoEnd || sp.promoEnd || '16:00';
+        sp.status = c.status === 'operacional' ? 'active' : 'inactive';
+      }
+    });
+    try {
+      if (typeof SPACES_STORAGE_KEY !== 'undefined') {
+        localStorage.setItem(SPACES_STORAGE_KEY, JSON.stringify(spacesList));
+      }
+    } catch(e) {}
+  }
+
+  // Dual-Write em tempo real para os 2 Bancos de Dados na Nuvem (DB1 e DB2) E /api/sync Serverless
   if (Array.isArray(courtState.courts)) {
     const listToSync = specificCourtId 
       ? courtState.courts.filter(c => c.id === specificCourtId)
@@ -4612,7 +4632,28 @@ async function persistCourtState(specificCourtId) {
           }
         };
 
-        // Envia em paralelo com headers corretos e captura retorno
+        // 1. Envia para a API Serverless /api/sync (Gist redundante + Dual-Write)
+        fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_court',
+            payload: {
+              id: c.id,
+              dbId: dbId,
+              name: c.name,
+              price: c.price,
+              base_price_per_hour: c.price,
+              promo: c.promo,
+              discount_price_per_hour: c.promo,
+              status: c.status,
+              observation: c.status,
+              specs: payload.specs
+            }
+          })
+        }).catch(() => null);
+
+        // 2. Envia em paralelo direto para DB2 e DB1
         const p1 = fetch(cloudDbs.db2Url + '/rest/v1/courts?id=eq.' + encodeURIComponent(dbId), {
           method: 'PATCH',
           headers: {
