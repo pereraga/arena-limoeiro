@@ -31,11 +31,11 @@ function setConfig({ appId, appName, url }) {
   console.log(`🌐 URL de Inicialização: ${url}`);
   console.log(`========================================`);
 
-  // 1. Atualiza build.gradle com appId e versão 5.8.3
+  // 1. Atualiza build.gradle com appId e versão 5.8.7
   let bg = fs.readFileSync(buildGradlePath, 'utf8');
   bg = bg.replace(/applicationId\s+["'][^"']+["']/, `applicationId "${appId}"`);
-  bg = bg.replace(/versionCode\s+\d+/, `versionCode 585`);
-  bg = bg.replace(/versionName\s+["'][^"']+["']/, `versionName "5.8.5"`);
+  bg = bg.replace(/versionCode\s+\d+/, `versionCode 587`);
+  bg = bg.replace(/versionName\s+["'][^"']+["']/, `versionName "5.8.7"`);
   fs.writeFileSync(buildGradlePath, bg, 'utf8');
 
   // 2. Atualiza strings.xml
