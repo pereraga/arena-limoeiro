@@ -6803,6 +6803,13 @@ window.newCourtItem = newCourtItem;
   }
 
   function getLoadedMonthly() {
+    try {
+      const cached = localStorage.getItem('arena_cached_monthly_v2');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch(e) {}
     if (window.ARENA_DEFAULT_DATA && Array.isArray(window.ARENA_DEFAULT_DATA.initialMonthlyMembers)) {
       return [...window.ARENA_DEFAULT_DATA.initialMonthlyMembers];
     }
@@ -7227,21 +7234,22 @@ window.newCourtItem = newCourtItem;
     } catch(pErr) {}
 
     try {
-      const fetchFast = async (url, key) => {
+            const fetchFast = async (url, key) => {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 9000);
         try {
-          const sep = url.includes('?') ? '&' : '?';
-          const freshUrl = url + sep + '_t=' + Date.now();
-          const res = await fetch(freshUrl, {
+          const headers = {
+            'Accept': 'application/json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          };
+          if (key) {
+            headers.apikey = key;
+            headers.Authorization = 'Bearer ' + key;
+          }
+          const res = await fetch(url, {
             cache: 'no-store',
-            headers: {
-              apikey: key,
-              Authorization: 'Bearer ' + key,
-              'Accept': 'application/json',
-              'Cache-Control': 'no-cache, no-store, must-revalidate',
-              'Pragma': 'no-cache'
-            },
+            headers: headers,
             signal: ctrl.signal
           });
           clearTimeout(timer);
@@ -7267,7 +7275,22 @@ window.newCourtItem = newCourtItem;
         .then(r => (Array.isArray(r) && r.length > 0) ? r : fetchFast(cloudDbs.db1Url + '/rest/v1/customers?select=*&order=name.asc', cloudDbs.db1Key))
         .catch(() => null);
 
-      const [cloudBookings, cloudMembers, cloudCustomers] = await Promise.all([bookingsPromise, membersPromise, customersPromise]);
+      let [cloudBookings, cloudMembers, cloudCustomers] = await Promise.all([bookingsPromise, membersPromise, customersPromise]);
+
+      // Fallback robusto via /api/sync caso o banco direto falhe ou retorne vazio
+      if ((!Array.isArray(cloudBookings) || cloudBookings.length === 0) || (!Array.isArray(cloudMembers) || cloudMembers.length === 0)) {
+        try {
+          const syncRes = await fetchFast('/api/sync', '');
+          if (syncRes && typeof syncRes === 'object') {
+            if ((!Array.isArray(cloudBookings) || cloudBookings.length === 0) && Array.isArray(syncRes.bookings) && syncRes.bookings.length > 0) {
+              cloudBookings = syncRes.bookings;
+            }
+            if ((!Array.isArray(cloudMembers) || cloudMembers.length === 0) && Array.isArray(syncRes.monthly_members) && syncRes.monthly_members.length > 0) {
+              cloudMembers = syncRes.monthly_members;
+            }
+          }
+        } catch(sErr) {}
+      }
       let stateChanged = false;
 
       // 100% VINCULADO AO BANCO DE DADOS NA NUVEM: A nuvem é a fonte de verdade absoluta e em tempo real.
@@ -7342,7 +7365,7 @@ window.newCourtItem = newCourtItem;
       }
 
       // 2. Atualiza mensalistas diretamente do banco de dados na nuvem (removendo mensalistas excluídos via tombstone)
-      if (Array.isArray(cloudMembers) && (cloudMembers.length >= 10 || !window.adminGameState.monthlyMembers || window.adminGameState.monthlyMembers.length === 0)) {
+      if (Array.isArray(cloudMembers) && cloudMembers.length > 0) {
         if (window.__arenaCloudMemberTombstones && window.__arenaCloudMemberTombstones.size > 0) {
           cloudMembers = cloudMembers.filter(m => m && !window.__arenaCloudMemberTombstones.has(String(m.id)));
         }
@@ -7446,7 +7469,8 @@ window.newCourtItem = newCourtItem;
     (window.adminGameState.bookings || []).forEach(b => {
       if (!b) return;
       // Permite incluir reservas canceladas/sem pagamento para exibição nos filtros 'everything' e 'cancelled'
-      if (b.date === dateStr) {
+      const bCleanDate = (b.date || '').slice(0, 10);
+      if (bCleanDate === dateStr) {
         // Manutenção de integridade: preserva status original finalizado ou cancelado
         const court = getCourtById(b.court_id || b.courtId);
         const startT = b.start_time || (b.time ? b.time.split(' ')[0] : '19:00');
@@ -7454,7 +7478,8 @@ window.newCourtItem = newCourtItem;
 
         // Sobrescrita específica de jogo desta data: busca correspondência por ID, ID de mensalista ou vinculação de horário
         if (b.id && (b.id === 'block_1794921927373' || (window.__arenaCloudTombstones && window.__arenaCloudTombstones.has(String(b.id))) || b.status === 'cancelled')) return;
-        const existing = matches.find(m => String(m.id) === String(b.id) || (m.isMensalista && (String(m.id) === 'monthly-' + b.id || (m.court_id === court.id && m.start_time === startT))));
+        const isBookingMensalista = b.booking_type === 'mensalista' || (b.id && String(b.id).startsWith('monthly-'));
+        const existing = matches.find(m => String(m.id) === String(b.id) || (isBookingMensalista && m.isMensalista && (String(m.id) === 'monthly-' + b.id || (m.court_id === court.id && m.start_time === startT))));
         if (existing) {
           existing.status = (isPast ? 'finished' : (b.status || existing.status));
           if (b.court_id || b.courtId) {
