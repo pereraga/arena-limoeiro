@@ -9959,23 +9959,27 @@ window.newCourtItem = newCourtItem;
             </div>
 
             <!-- Informação de Assinatura / Valor dentro do Horário Reservado -->
-            <div class="pt-2 pb-1.5 border-t border-emerald-200/60 flex items-center justify-between">
+            <div class="pt-2 pb-1.5 border-t border-emerald-200/60 flex flex-col gap-2">
               ${isMensalista ? `
-              <div>
-                <div class="text-[9px] font-black text-purple-700 uppercase tracking-wider">Assinatura</div>
-                <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-black text-purple-950 font-heading leading-tight">Mensalista</div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[9px] font-black text-purple-700 uppercase tracking-wider">ASSINATURA</div>
+                  <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-black text-purple-950 font-heading leading-tight">Mensalista</div>
+                </div>
+                <span class="inline-flex items-center text-[10px] font-black text-purple-800 bg-purple-100/90 px-2.5 py-0.5 rounded-lg border border-purple-200 shadow-2xs">
+                  <i class="fa-solid fa-circle-check text-[9px] mr-1 text-purple-600"></i> Mensal
+                </span>
               </div>
-              <span class="inline-flex items-center text-[10px] font-black text-purple-800 bg-purple-100/90 px-2.5 py-0.5 rounded-lg border border-purple-200 shadow-2xs">
-                <i class="fa-solid fa-circle-check text-[9px] mr-1 text-purple-600"></i> Mensal
-              </span>
               ` : `
-              <div>
-                <div class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Valor Contratado</div>
-                <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-extrabold text-slate-900 font-heading leading-tight">R$ ${currentTotalStr}</div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">VALOR CONTRATADO</div>
+                  <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-extrabold text-slate-900 font-heading leading-tight">R$ ${currentTotalStr}</div>
+                </div>
+                <span class="inline-flex items-center text-[10px] px-2.5 py-0.5 rounded-lg font-bold shadow-2xs ${payBadgeClass}">
+                  ${payBadgeIcon} ${payment}
+                </span>
               </div>
-              <span class="inline-flex items-center text-[10px] px-2.5 py-0.5 rounded-lg font-bold shadow-2xs ${payBadgeClass}">
-                ${payBadgeIcon} ${payment}
-              </span>
               `}
             </div>
 
@@ -10552,14 +10556,13 @@ window.newCourtItem = newCourtItem;
       matches = matches.filter(m => window.checkIsMatchLive(m, dateStr));
     } else if (statusFilter === 'confirmed') {
       matches = matches.filter(m => m.status !== 'finished' && m.status !== 'cancelled' && !window.checkIsMatchLive(m, dateStr));
-    } else if (statusFilter === 'everything') {
-      // Exibe TODAS as partidas do dia (ativas, finalizadas e com pagamento faltando)
+    } else if (statusFilter === 'everything' || statusFilter === 'all') {
+      // Exibe TODAS as partidas do sistema e do dia (ativas, finalizadas, avulsas e mensalistas)
     } else if (statusFilter === 'unpaid' || statusFilter === 'cancelled') {
       // Exibe exclusivamente partidas avulsas cujo pagamento está faltando
       matches = matches.filter(m => m.status === 'unpaid' || m.status === 'cancelled' || m.payment_status === 'pagamento_faltando' || (m.observation && m.observation.includes('Pagamento Faltando')));
     } else {
-      // Padrão (all): Partidas ativas do momento (oculta finalizadas)
-      matches = matches.filter(m => m.status !== 'finished');
+      // Fallback seguro: Exibe todas as partidas sem ocultar nada
     }
 
     if (countEl) {
