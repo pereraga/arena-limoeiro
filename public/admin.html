@@ -7478,8 +7478,21 @@ window.newCourtItem = newCourtItem;
 
         // Sobrescrita específica de jogo desta data: busca correspondência por ID, ID de mensalista ou vinculação de horário
         if (b.id && (b.id === 'block_1794921927373' || (window.__arenaCloudTombstones && window.__arenaCloudTombstones.has(String(b.id))) || b.status === 'cancelled')) return;
-        const isBookingMensalista = b.booking_type === 'mensalista' || (b.id && String(b.id).startsWith('monthly-'));
-        const existing = matches.find(m => String(m.id) === String(b.id) || (isBookingMensalista && m.isMensalista && (String(m.id) === 'monthly-' + b.id || (m.court_id === court.id && m.start_time === startT))));
+        const isBookingMensalista = b.booking_type === 'mensalista' || b.booking_type === 'fixo' || (b.id && String(b.id).startsWith('monthly-'));
+        const normName = (b.customer_name || '').toLowerCase().trim();
+        const existing = matches.find(m => {
+          if (String(m.id) === String(b.id)) return true;
+          if (isBookingMensalista && m.isMensalista) {
+            if (String(m.id) === 'monthly-' + b.id) return true;
+            if (b.customer_id && m.id && String(m.id).includes(b.customer_id)) return true;
+            // Casamento por quadra e horário
+            if (m.court_id === court.id && m.start_time === startT) return true;
+            // Casamento por mesmo cliente/mensalista no mesmo horário aproximado
+            const mNorm = (m.customer_name || '').toLowerCase().trim();
+            if (normName && (mNorm.includes(normName) || normName.includes(mNorm)) && m.start_time === startT) return true;
+          }
+          return false;
+        });
         if (existing) {
           existing.status = (isPast ? 'finished' : (b.status || existing.status));
           if (b.court_id || b.courtId) {
@@ -7530,21 +7543,9 @@ window.newCourtItem = newCourtItem;
 
     // FILTRO ESTRITO DE DATA E HIGIENIZAÇÃO:
     // Garante que TODOS os jogos pertencem rigorosamente a dateStr e exclui contaminações entre dias
-    // Exclusão de partidas canceladas/removidas
-    let excluidosMap = {};
-    try {
-      const savedExcl = localStorage.getItem('arena_jogos_excluidos_v1');
-      if (savedExcl) excluidosMap = JSON.parse(savedExcl);
-    } catch(e) {}
-
+    // Higienização de partidas: apenas nuvem define exclusão real (garante que todos os dispositivos vejam exatamente o mesmo)
     matches = matches.filter(m => {
       if (!m) return false;
-      const exKey = m.id + '_' + dateStr;
-      if (excluidosMap[exKey]) return false;
-      if (m.id && String(m.id).startsWith('monthly-')) {
-        const rawMid = String(m.id).replace('monthly-', '');
-        if (excluidosMap[rawMid + '_' + dateStr]) return false;
-      }
       if (m.date !== dateStr) return false;
       // Impede que mensalista fixo de outro dia apareça (ex: Davi de segunda aparecendo na terça)
       if (m.observation && m.observation.includes('Horário Fixo Semanal (')) {
