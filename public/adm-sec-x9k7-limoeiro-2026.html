@@ -5440,14 +5440,23 @@ window.newCourtItem = newCourtItem;
           <p class="text-[11px] sm:text-xs text-emerald-200/80 font-medium">Disponibilidade em tempo real para reservas e agendamentos</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="exportarFotoHorariosLivres()" id="btnExportarFotoHorarios" class="px-3 py-1.5 sm:px-4 sm:py-2 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs rounded-xl shadow-md flex items-center gap-1.5 transition cursor-pointer" title="Exportar imagem em alta resolução para enviar no WhatsApp">
-          <i data-lucide="camera" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Exportar Foto (WhatsApp)</span>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <button type="button" onclick="copiarTextoHorariosWhatsApp()" id="btnCopiarTextoHorarios" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-emerald-600/40 hover:bg-emerald-600/60 active:scale-95 text-emerald-100 font-bold text-xs rounded-xl border border-emerald-400/30 flex items-center gap-1 transition cursor-pointer" title="Copiar lista de horários livres em formato de texto para colar no WhatsApp">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-300"></i>
+          <span class="hidden sm:inline">Copiar Texto</span>
+          <span class="sm:hidden">Texto</span>
+        </button>
+        <button type="button" onclick="exportarPDFHorariosLivres()" id="btnExportarPDFHorarios" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold text-xs rounded-xl border border-slate-600 flex items-center gap-1 transition cursor-pointer" title="Exportar relatório compacto e reduzido em PDF">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>PDF</span>
+        </button>
+        <button type="button" onclick="exportarFotoHorariosLivres()" id="btnExportarFotoHorarios" class="px-3 py-1.5 sm:px-3.5 sm:py-1.5 bg-emerald-400 hover:bg-emerald-300 active:scale-95 text-slate-950 font-black text-xs rounded-xl shadow flex items-center gap-1 transition cursor-pointer" title="Exportar imagem nítida para o grupo do WhatsApp">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Foto</span>
           <span class="sm:hidden">Foto</span>
         </button>
-        <button type="button" onclick="closeHorariosLivresModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition cursor-pointer" title="Fechar janela">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" onclick="closeHorariosLivresModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition cursor-pointer" title="Fechar">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
     </div>
@@ -5536,18 +5545,27 @@ window.newCourtItem = newCourtItem;
       </div>
     </div>
 
-    <!-- Rodapé de Ações do Modal -->
-    <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-      <div class="text-xs text-slate-500 font-semibold hidden sm:block">
-        Toque em um horário livre para abrir reserva direta no balcão
+    <!-- Rodapé de Ações do Modal Compacto & Completo -->
+    <div class="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Clique num horário para agendar</span>
       </div>
-      <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-        <button type="button" onclick="closeHorariosLivresModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 bg-white border border-slate-300 rounded-xl shadow-2xs transition cursor-pointer">
-          Fechar
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button type="button" onclick="copiarTextoHorariosWhatsApp()" class="px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 border border-slate-300 rounded-xl shadow-2xs transition cursor-pointer flex items-center gap-1">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Copiar Texto</span>
         </button>
-        <button type="button" onclick="exportarFotoHorariosLivres()" class="px-4 py-2 text-xs font-black text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5">
-          <i data-lucide="share-2" class="w-4 h-4"></i>
-          <span>Baixar Foto para Grupo</span>
+        <button type="button" onclick="exportarPDFHorariosLivres()" class="px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl shadow-2xs transition cursor-pointer flex items-center gap-1">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>PDF Reduzido</span>
+        </button>
+        <button type="button" onclick="exportarFotoHorariosLivres()" class="px-3.5 py-1.5 text-xs font-black text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span>Baixar Foto</span>
+        </button>
+        <button type="button" onclick="closeHorariosLivresModal()" class="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-200 hover:bg-slate-300 rounded-xl transition cursor-pointer">
+          Fechar
         </button>
       </div>
     </div>
@@ -14922,7 +14940,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     return weekDays;
   }
 
-  // Renderiza a Grade de Horários Livres (Diário ou Semanal)
+  // Renderiza a Grade de Horários Livres (Diário ou Semanal com Cards Compactos e Reduzidos)
   function renderHorariosContent() {
     const container = document.getElementById('horariosGridsContent');
     const subTitle = document.getElementById('horariosCaptureSubTitle');
@@ -14945,68 +14963,59 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     const standardSlots = getOperatingHoursSlots();
 
     if (modo === 'diario') {
-      // 1. MODO DIÁRIO: Mostra os campos e as grades de horários livres da data selecionada
+      // 1. MODO DIÁRIO: Apresentação compacta e elegante
       const [dy, dm, dd] = selectedDate.split('-');
       const dtObj = new Date(Number(dy), Number(dm) - 1, Number(dd), 12, 0, 0);
       const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
       const diaSemanaTexto = daysOfWeekFull[dtObj.getDay()];
 
       if (subTitle) {
-        subTitle.textContent = 'Horários Livres • ' + diaSemanaTexto + ', ' + dd + '/' + dm + '/' + dy;
+        subTitle.textContent = 'Disponibilidade • ' + diaSemanaTexto + ', ' + dd + '/' + dm + '/' + dy;
       }
 
       let html = '';
 
       targetCourts.forEach(court => {
-        // Obtém ocupações reais para esta quadra nesta data
         const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(court.id, selectedDate) : [];
 
-        // Classifica cada slot como livre ou ocupado
         const freeSlots = [];
-        const busySlots = [];
-
         standardSlots.forEach(slot => {
           const isBusy = occupied.some(r => Math.max(slot.sm, r.start) < Math.min(slot.em, r.end));
-          if (isBusy) {
-            busySlots.push(slot);
-          } else {
-            freeSlots.push(slot);
-          }
+          if (!isBusy) freeSlots.push(slot);
         });
 
         html += `
-          <div class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
-            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs">
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-3 shadow-2xs">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs shrink-0">
                   ${court.name.includes('FUT') ? '⚽' : (court.name.includes('AREIA') ? '🏖️' : (court.name.includes('TABLE') ? '🏓' : '🏟️'))}
                 </div>
                 <div>
-                  <h4 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-tight">${court.name}</h4>
-                  <p class="text-[10px] text-slate-400 font-bold">${court.categoryLabel || 'Espaço Esportivo'}</p>
+                  <h4 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-tight leading-tight">${court.name}</h4>
+                  <span class="text-[9px] text-slate-400 font-bold">${court.categoryLabel || 'Espaço Esportivo'}</span>
                 </div>
               </div>
               <div class="text-right">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${freeSlots.length > 0 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}">
-                  ${freeSlots.length} ${freeSlots.length === 1 ? 'horário livre' : 'horários livres'}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${freeSlots.length > 0 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                  ${freeSlots.length} ${freeSlots.length === 1 ? 'livre' : 'livres'}
                 </span>
               </div>
             </div>
 
-            <!-- Grade de Horários Livres em Destaque -->
+            <!-- Grade de Horários Livres Compacta -->
             ${freeSlots.length > 0 ? `
-              <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+              <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
                 ${freeSlots.map(s => `
-                  <button type="button" onclick="reservarHorarioLivreDireto('${court.id}', '${selectedDate}', '${s.startStr}', '${s.endStr}')" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 transition flex flex-col items-center justify-center cursor-pointer group shadow-2xs">
-                    <span class="text-xs font-black group-hover:scale-105 transition-transform">${s.startStr}</span>
-                    <span class="text-[9px] font-bold opacity-75">até ${s.endStr}</span>
-                    <span class="text-[8px] font-extrabold uppercase text-emerald-600 group-hover:text-emerald-100 mt-0.5">LIVRE ✓</span>
+                  <button type="button" onclick="reservarHorarioLivreDireto('${court.id}', '${selectedDate}', '${s.startStr}', '${s.endStr}')" class="py-1 px-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-950 transition flex flex-col items-center justify-center cursor-pointer group shadow-2xs" title="Clique para agendar ${s.startStr} às ${s.endStr}">
+                    <span class="text-[11px] font-black group-hover:scale-105 transition-transform">${s.startStr}</span>
+                    <span class="text-[8px] font-extrabold uppercase text-emerald-700 group-hover:text-emerald-100">Livre</span>
                   </button>
                 `).join('')}
               </div>
             ` : `
-              <div class="p-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs font-bold text-slate-500">
-                Sem horários livres para este campo nesta data (todos os horários ocupados).
+              <div class="p-2 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200 text-[11px] font-bold text-slate-400">
+                Sem horários livres nesta data (todos ocupados).
               </div>
             `}
           </div>
@@ -15016,7 +15025,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
       container.innerHTML = html;
 
     } else {
-      // 2. MODO SEMANAL: Visão panorâmica dos 7 dias da semana
+      // 2. MODO SEMANAL: Visão panorâmica dos 7 dias em colunas reduzidas
       const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
       const firstDay = weekDays[0];
       const lastDay = weekDays[6];
@@ -15029,44 +15038,44 @@ const cancelGame = window.cancelGame = async function(id, evt) {
 
       targetCourts.forEach(court => {
         html += `
-          <div class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
-            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs">
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-3 shadow-2xs">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs shrink-0">
                   ${court.name.includes('FUT') ? '⚽' : (court.name.includes('AREIA') ? '🏖️' : (court.name.includes('TABLE') ? '🏓' : '🏟️'))}
                 </div>
                 <div>
-                  <h4 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-tight">${court.name}</h4>
-                  <p class="text-[10px] text-slate-400 font-bold">${court.categoryLabel || 'Espaço Esportivo'}</p>
+                  <h4 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-tight leading-tight">${court.name}</h4>
+                  <span class="text-[9px] text-slate-400 font-bold">${court.categoryLabel || 'Espaço Esportivo'}</span>
                 </div>
               </div>
               <div>
-                <span class="text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                <span class="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                   Semana Completa
                 </span>
               </div>
             </div>
 
             <!-- Colunas por dia da semana -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
               ${weekDays.map(wd => {
                 const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(court.id, wd.dateStr) : [];
                 const freeSlots = standardSlots.filter(slot => !occupied.some(r => Math.max(slot.sm, r.start) < Math.min(slot.em, r.end)));
                 const isSelectedDay = wd.dateStr === selectedDate;
 
                 return `
-                  <div class="p-2.5 rounded-xl border ${isSelectedDay ? 'bg-emerald-50/60 border-emerald-300 ring-2 ring-emerald-500/30' : 'bg-slate-50 border-slate-200'} flex flex-col">
-                    <div class="text-center pb-1.5 mb-1.5 border-b border-slate-200">
-                      <div class="text-[11px] font-black text-slate-800 uppercase">${wd.dayName}</div>
-                      <div class="text-[10px] font-bold text-slate-500">${wd.displayDate}</div>
-                      <span class="inline-block mt-0.5 text-[9px] font-black px-1.5 py-0.2 rounded ${freeSlots.length > 0 ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-600'}">
+                  <div class="p-1.5 rounded-xl border ${isSelectedDay ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-500/30' : 'bg-slate-50 border-slate-200'} flex flex-col">
+                    <div class="text-center pb-1 mb-1 border-b border-slate-200">
+                      <div class="text-[10px] font-black text-slate-800 uppercase">${wd.dayName}</div>
+                      <div class="text-[9px] font-bold text-slate-500">${wd.displayDate}</div>
+                      <span class="inline-block mt-0.5 text-[8px] font-black px-1 rounded ${freeSlots.length > 0 ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-600'}">
                         ${freeSlots.length} livres
                       </span>
                     </div>
 
-                    <div class="space-y-1 max-h-56 overflow-y-auto pr-0.5">
+                    <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
                       ${freeSlots.map(s => `
-                        <button type="button" onclick="reservarHorarioLivreDireto('${court.id}', '${wd.dateStr}', '${s.startStr}', '${s.endStr}')" class="w-full py-1 px-1.5 text-center rounded-lg bg-white hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 text-[10px] font-black shadow-2xs transition cursor-pointer" title="Reservar este horário">
+                        <button type="button" onclick="reservarHorarioLivreDireto('${court.id}', '${wd.dateStr}', '${s.startStr}', '${s.endStr}')" class="w-full py-0.5 px-1 text-center rounded bg-white hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 text-[9px] font-black shadow-2xs transition cursor-pointer" title="Reservar este horário">
                           ${s.startStr}
                         </button>
                       `).join('')}
@@ -15105,7 +15114,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     }
   };
 
-  // Exporta imagem em alta resolução (.PNG) pronta para compartilhar no WhatsApp
+  // 1. Exporta imagem em alta resolução (.PNG) para o WhatsApp
   window.exportarFotoHorariosLivres = async function() {
     const captureEl = document.getElementById('horariosExportCaptureContainer');
     const btn = document.getElementById('btnExportarFotoHorarios');
@@ -15118,13 +15127,13 @@ const cancelGame = window.cancelGame = async function(id, evt) {
 
     const oldBtnHtml = btn ? btn.innerHTML : '';
     if (btn) {
-      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Gerando Foto...</span>';
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Foto...</span>';
       btn.disabled = true;
     }
 
     try {
       const canvas = await html2canvas(captureEl, {
-        scale: 2, // Resolução 2x para nitidez perfeita em telas de celular e WhatsApp
+        scale: 2,
         backgroundColor: '#ffffff',
         useCORS: true,
         logging: false,
@@ -15136,7 +15145,6 @@ const cancelGame = window.cancelGame = async function(id, evt) {
       const modoStr = window.__horariosState.modo;
       const fileName = 'horarios-livres-arena-limoeiro-' + modoStr + '-' + dateStr + '.png';
 
-      // Dispara o download automático da imagem
       const link = document.createElement('a');
       link.download = fileName;
       link.href = canvas.toDataURL('image/png');
@@ -15161,6 +15169,243 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     }
   };
 
+  // 2. Exporta em PDF reduzido, estruturado e compacto
+  window.exportarPDFHorariosLivres = function() {
+    const modo = window.__horariosState.modo;
+    const selectedDate = window.__horariosState.dataSelecionada;
+    const courtFilter = window.__horariosState.quadraSelecionada;
+
+    const allCourts = (typeof ADMIN_COURTS !== 'undefined' && Array.isArray(ADMIN_COURTS)) ? ADMIN_COURTS : [
+      { id: 'fut5', name: 'FUT 5 – SOCCER 5' },
+      { id: 'fut6', name: 'FUT 6 – SOCCER 6' },
+      { id: 'fut7', name: 'FUT 7 – SOCCER 7' },
+      { id: 'futmesa', name: 'FOOT TABLE – FUTMESA' },
+      { id: 'areia', name: 'AREIA – BEACH SPORTS' },
+      { id: 'society', name: 'QUADRA – ARENA CENTRAL' }
+    ];
+
+    const targetCourts = courtFilter === 'todas' ? allCourts : allCourts.filter(c => c.id === courtFilter);
+    const standardSlots = getOperatingHoursSlots();
+
+    const [dy, dm, dd] = selectedDate.split('-');
+    const dtObj = new Date(Number(dy), Number(dm) - 1, Number(dd), 12, 0, 0);
+    const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    const diaSemanaTexto = daysOfWeekFull[dtObj.getDay()];
+
+    let contentHtml = '';
+
+    if (modo === 'diario') {
+      contentHtml += `
+        <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; color: #0f172a; padding: 20px;">
+          <div style="border-bottom: 2px solid #047857; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 900; margin: 0; color: #064e3b; text-transform: uppercase;">Arena Limoeiro • Horários Livres</h1>
+              <p style="font-size: 13px; font-weight: bold; margin: 4px 0 0; color: #047857;">${diaSemanaTexto}, ${dd}/${dm}/${dy}</p>
+            </div>
+            <div style="text-align: right; font-size: 11px; color: #475569;">
+              <b>Grade:</b> 06:00 às 22:00<br>
+              <b>WhatsApp:</b> (81) 98765-4321
+            </div>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="background-color: #f1f5f9; text-align: left; border-bottom: 1px solid #cbd5e1;">
+                <th style="padding: 8px 10px; font-weight: 800; color: #1e293b; width: 35%;">CAMPO / ESPAÇO</th>
+                <th style="padding: 8px 10px; font-weight: 800; color: #1e293b; width: 50%;">HORÁRIOS DISPONÍVEIS</th>
+                <th style="padding: 8px 10px; font-weight: 800; color: #1e293b; width: 15%; text-align: center;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      targetCourts.forEach((c, idx) => {
+        const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, selectedDate) : [];
+        const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+        const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        const slotsStr = freeSlots.length > 0 ? freeSlots.map(s => s.startStr).join(', ') : '<span style="color: #94a3b8; font-style: italic;">Nenhum livre</span>';
+
+        contentHtml += `
+          <tr style="background-color: ${bg}; border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px 10px; font-weight: bold; color: #0f172a;">${c.name}</td>
+            <td style="padding: 8px 10px; color: #047857; font-weight: 700;">${slotsStr}</td>
+            <td style="padding: 8px 10px; text-align: center; font-weight: 800;">${freeSlots.length}</td>
+          </tr>
+        `;
+      });
+
+      contentHtml += `
+            </tbody>
+          </table>
+          <div style="margin-top: 20px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 11px; text-align: center; color: #64748b;">
+            Documento gerado em tempo real pelo Sistema de Gestão Arena Limoeiro
+          </div>
+        </div>
+      `;
+    } else {
+      // Modo Semanal
+      const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
+      contentHtml += `
+        <div style="font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; color: #0f172a; padding: 20px;">
+          <div style="border-bottom: 2px solid #047857; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 900; margin: 0; color: #064e3b; text-transform: uppercase;">Arena Limoeiro • Grade Semanal de Horários Livres</h1>
+              <p style="font-size: 13px; font-weight: bold; margin: 4px 0 0; color: #047857;">Semana: ${weekDays[0].displayDate} a ${weekDays[6].displayDate}</p>
+            </div>
+            <div style="text-align: right; font-size: 11px; color: #475569;">
+              <b>Grade:</b> 06:00 às 22:00<br>
+              <b>WhatsApp:</b> (81) 98765-4321
+            </div>
+          </div>
+      `;
+
+      targetCourts.forEach(c => {
+        contentHtml += `
+          <div style="margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;">
+            <div style="background-color: #064e3b; color: white; padding: 6px 10px; font-weight: 800; font-size: 12px;">
+              ${c.name}
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+              <tr style="background-color: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
+                ${weekDays.map(wd => `<th style="padding: 6px 4px; text-align: center; width: 14.28%;">${wd.dayName}<br><span style="font-size: 9px; color: #64748b;">${wd.displayDate}</span></th>`).join('')}
+              </tr>
+              <tr>
+                ${weekDays.map(wd => {
+                  const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, wd.dateStr) : [];
+                  const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+                  return `
+                    <td style="padding: 6px 4px; vertical-align: top; border-right: 1px solid #f1f5f9; text-align: center; font-size: 10px; color: #047857; font-weight: bold;">
+                      ${freeSlots.map(s => s.startStr).join('<br>')}
+                    </td>
+                  `;
+                }).join('')}
+              </tr>
+            </table>
+          </div>
+        `;
+      });
+
+      contentHtml += `
+          <div style="margin-top: 15px; font-size: 11px; text-align: center; color: #64748b;">
+            Arena Limoeiro • WhatsApp: (81) 98765-4321
+          </div>
+        </div>
+      `;
+    }
+
+    const printWin = window.open('', '_blank');
+    if (!printWin) {
+      alert('Permita popups no navegador para visualizar e imprimir o PDF.');
+      return;
+    }
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Horarios_Livres_Arena_Limoeiro</title>
+          <style>
+            @page { size: auto; margin: 10mm; }
+            body { margin: 0; background: white; }
+          </style>
+        </head>
+        <body>
+          ${contentHtml}
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
+  // 3. Copia texto estruturado e limpo diretamente para colar no WhatsApp
+  window.copiarTextoHorariosWhatsApp = function() {
+    const modo = window.__horariosState.modo;
+    const selectedDate = window.__horariosState.dataSelecionada;
+    const courtFilter = window.__horariosState.quadraSelecionada;
+
+    const allCourts = (typeof ADMIN_COURTS !== 'undefined' && Array.isArray(ADMIN_COURTS)) ? ADMIN_COURTS : [
+      { id: 'fut5', name: 'FUT 5 – SOCCER 5' },
+      { id: 'fut6', name: 'FUT 6 – SOCCER 6' },
+      { id: 'fut7', name: 'FUT 7 – SOCCER 7' },
+      { id: 'futmesa', name: 'FOOT TABLE – FUTMESA' },
+      { id: 'areia', name: 'AREIA – BEACH SPORTS' },
+      { id: 'society', name: 'QUADRA – ARENA CENTRAL' }
+    ];
+
+    const targetCourts = courtFilter === 'todas' ? allCourts : allCourts.filter(c => c.id === courtFilter);
+    const standardSlots = getOperatingHoursSlots();
+
+    let text = '';
+
+    if (modo === 'diario') {
+      const [dy, dm, dd] = selectedDate.split('-');
+      const dtObj = new Date(Number(dy), Number(dm) - 1, Number(dd), 12, 0, 0);
+      const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const diaSemanaTexto = daysOfWeekFull[dtObj.getDay()];
+
+      text += `⚽ *ARENA LIMOEIRO - HORÁRIOS LIVRES* 🏟️\n`;
+      text += `📅 *${diaSemanaTexto}, ${dd}/${dm}/${dy}*\n\n`;
+
+      targetCourts.forEach(c => {
+        const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, selectedDate) : [];
+        const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+        const shortName = c.name.split('–')[0].split('-')[0].trim();
+
+        text += `📍 *${shortName}* (${freeSlots.length} livres):\n`;
+        if (freeSlots.length > 0) {
+          text += freeSlots.map(s => s.startStr).join(' • ') + '\n\n';
+        } else {
+          text += 'Sem horários livres\n\n';
+        }
+      });
+
+      text += `📲 *Reserve pelo WhatsApp:* (81) 98765-4321\n`;
+      text += `⚡ Garanta o horário do seu time!`;
+
+    } else {
+      const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
+      text += `⚽ *ARENA LIMOEIRO - HORÁRIOS LIVRES DA SEMANA* 🏟️\n`;
+      text += `📅 Semana de ${weekDays[0].displayDate} a ${weekDays[6].displayDate}\n\n`;
+
+      targetCourts.forEach(c => {
+        const shortName = c.name.split('–')[0].split('-')[0].trim();
+        text += `══════════════════════\n`;
+        text += `📍 *${shortName}*\n`;
+        text += `══════════════════════\n`;
+
+        weekDays.forEach(wd => {
+          const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, wd.dateStr) : [];
+          const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+          if (freeSlots.length > 0) {
+            text += `• *${wd.dayName} (${wd.displayDate})*: ${freeSlots.map(s => s.startStr).join(', ')}\n`;
+          } else {
+            text += `• *${wd.dayName} (${wd.displayDate})*: Esgotado\n`;
+          }
+        });
+        text += '\n';
+      });
+
+      text += `📲 *Reserve pelo WhatsApp:* (81) 98765-4321`;
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        if (typeof arenaToast === 'function') {
+          arenaToast('Texto copiado com sucesso! Pode colar no WhatsApp.');
+        } else {
+          alert('Texto copiado! Cole no WhatsApp.');
+        }
+      }).catch(() => {
+        prompt('Copie o texto abaixo para enviar no WhatsApp:', text);
+      });
+    } else {
+      prompt('Copie o texto abaixo para enviar no WhatsApp:', text);
+    }
+  };
 
   window.initAdminGames = initAdminGames;
   function initAdminGames() {
