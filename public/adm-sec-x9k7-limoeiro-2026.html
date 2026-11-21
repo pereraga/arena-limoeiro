@@ -5521,7 +5521,7 @@ window.newCourtItem = newCourtItem;
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               Horários Livres p/ Reserva
             </span>
-            <div class="text-[10px] text-slate-600 font-bold mt-0.5" id="horariosCaptureMetaText">Grade 06:00 às 22:00 • WhatsApp: (81) 98765-4321</div>
+            <div class="text-[10px] text-slate-600 font-bold mt-0.5" id="horariosCaptureMetaText">Grade de Funcionamento: 06:00 às 22:00</div>
           </div>
         </div>
 
@@ -15204,7 +15204,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
             </div>
             <div style="text-align: right; font-size: 11px; color: #475569;">
               <b>Grade:</b> 06:00 às 22:00<br>
-              <b>WhatsApp:</b> (81) 98765-4321
+              <b>Arena Limoeiro</b>
             </div>
           </div>
           <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
@@ -15253,7 +15253,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
             </div>
             <div style="text-align: right; font-size: 11px; color: #475569;">
               <b>Grade:</b> 06:00 às 22:00<br>
-              <b>WhatsApp:</b> (81) 98765-4321
+              <b>Arena Limoeiro</b>
             </div>
           </div>
       `;
@@ -15286,7 +15286,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
 
       contentHtml += `
           <div style="margin-top: 15px; font-size: 11px; text-align: center; color: #64748b;">
-            Arena Limoeiro • WhatsApp: (81) 98765-4321
+            Arena Limoeiro • Complexo Poliesportivo e Lazer
           </div>
         </div>
       `;
@@ -15363,8 +15363,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
         }
       });
 
-      text += `📲 *Reserve pelo WhatsApp:* (81) 98765-4321\n`;
-      text += `⚡ Garanta o horário do seu time!`;
+            text += `⚡ Garanta o horário do seu time!`;
 
     } else {
       const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
@@ -15389,8 +15388,7 @@ const cancelGame = window.cancelGame = async function(id, evt) {
         text += '\n';
       });
 
-      text += `📲 *Reserve pelo WhatsApp:* (81) 98765-4321`;
-    }
+          }
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
