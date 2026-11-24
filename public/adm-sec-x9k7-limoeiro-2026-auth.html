@@ -5720,6 +5720,51 @@ window.newCourtItem = newCourtItem;
             <input type="text" id="novoClienteObsAvulso" placeholder="Ex.: Goleiro para chamar na terça..." class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#009e49]" />
           </div>
         </div>
+      
+        <!-- Opção de Agendar Primeira Partida Já no Cadastro -->
+        <div class="mt-3 pt-3 border-t border-slate-200/80">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="novoClienteAgendarPartidaAvulso" onchange="window.toggleAgendamentoAvulsoCadastro(this.checked)" class="w-4 h-4 text-[#009e49] rounded border-slate-300 focus:ring-[#009e49] cursor-pointer" />
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-[#009e49]"></i>
+              <span>Agendar partida agora e colocar direto na grade de jogos</span>
+            </span>
+          </label>
+
+          <div id="boxCamposPartidaAvulso" class="hidden mt-3 p-3 bg-white rounded-xl border border-slate-200/80 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Data da Partida *</label>
+                <input type="date" id="novoClientePartidaData" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Quadra / Espaço *</label>
+                <select id="novoClientePartidaQuadra" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49] cursor-pointer">
+                  <option value="fut5">FUT 5 – SOCCER 5</option>
+                  <option value="fut6" selected>FUT 6 – SOCCER 6</option>
+                  <option value="fut7">FUT 7 – SOCCER 7</option>
+                  <option value="futmesa">FOOT TABLE – FUTMESA</option>
+                  <option value="areia">AREIA – BEACH SPORTS</option>
+                  <option value="society">QUADRA – ARENA CENTRAL</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Horário Início *</label>
+                <input type="time" id="novoClientePartidaInicio" value="19:00" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Horário Fim *</label>
+                <input type="time" id="novoClientePartidaFim" value="20:00" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Valor do Jogo (R$)</label>
+                <input type="number" id="novoClientePartidaValor" value="100.00" step="0.01" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Campos Extras Exclusivos para MENSALISTA (Cliente Fixo) -->
@@ -5758,13 +5803,13 @@ window.newCourtItem = newCourtItem;
           </div>
           <div class="sm:col-span-2">
             <label class="block text-[11px] font-bold text-purple-950 mb-1">Campo / Quadra Fixa</label>
-            <select id="novoClienteQuadra" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500">
-              <option value="Campo Society 01">Campo Society 01</option>
-              <option value="Campo Society 02">Campo Society 02</option>
-              <option value="Quadra Areia 01">Quadra Areia 01</option>
-              <option value="Quadra Areia 02">Quadra Areia 02</option>
-              <option value="Quadra FutMesa 01">Quadra FutMesa 01</option>
-              <option value="Quadra Poliesportiva">Quadra Poliesportiva</option>
+            <select id="novoClienteQuadra" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 cursor-pointer">
+              <option value="fut5">FUT 5 – SOCCER 5</option>
+              <option value="fut6" selected>FUT 6 – SOCCER 6</option>
+              <option value="fut7">FUT 7 – SOCCER 7</option>
+              <option value="futmesa">FOOT TABLE – FUTMESA</option>
+              <option value="areia">AREIA – BEACH SPORTS</option>
+              <option value="society">QUADRA – ARENA CENTRAL</option>
             </select>
           </div>
           <div>
@@ -12200,6 +12245,11 @@ window.newCourtItem = newCourtItem;
     document.getElementById('novoClienteCpf').value = '';
 
     const inVenc = document.getElementById('novoClienteVencimento');
+    const chkPartida = document.getElementById('novoClienteAgendarPartidaAvulso');
+    if (chkPartida) { chkPartida.checked = false; window.toggleAgendamentoAvulsoCadastro(false); }
+    const inPartidaData = document.getElementById('novoClientePartidaData');
+    if (inPartidaData) inPartidaData.value = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0];
+
     if (inVenc) inVenc.value = '2026-12-09';
 
     window.selecionarCategoriaNovoCliente('Avulso');
@@ -12226,15 +12276,64 @@ window.newCourtItem = newCourtItem;
       const categoria = document.getElementById('novoClienteCategoria').value;
       const custId = 'cust-' + Date.now();
 
+      const dbCourtMapping = {
+        'fut5': 'court-society-1',
+        'fut6': 'court-society-2',
+        'fut7': 'court-beach-1',
+        'futmesa': 'court-esportes-de-quadra-1788962671043',
+        'areia': 'court-beach-2',
+        'society': 'court-futsal-1788963178368'
+      };
+
       let observacao = '';
+      let bookingAvulsoPayload = null;
+
       if (categoria === 'Avulso') {
         const mod = document.getElementById('novoClienteModalidade')?.value || 'society';
         const obs = document.getElementById('novoClienteObsAvulso')?.value.trim() || '';
         observacao = '[Modalidade: ' + mod + ']' + (obs ? (' | ' + obs) : '');
+
+        // Checa se o usuário marcou para agendar partida inicial do cliente avulso
+        const querAgendar = document.getElementById('novoClienteAgendarPartidaAvulso')?.checked;
+        if (querAgendar) {
+          const pData = document.getElementById('novoClientePartidaData')?.value || ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0]);
+          const pQuadra = document.getElementById('novoClientePartidaQuadra')?.value || 'fut6';
+          const pInicio = document.getElementById('novoClientePartidaInicio')?.value || '19:00';
+          const pFim = document.getElementById('novoClientePartidaFim')?.value || '20:00';
+          const pValor = parseFloat(document.getElementById('novoClientePartidaValor')?.value) || 100;
+          const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(pQuadra) : { id: pQuadra, name: pQuadra };
+          const finalDbCourtId = dbCourtMapping[resolvedCourt.id] || resolvedCourt.id;
+
+          const sm = (typeof parseTimeToMinutes === 'function') ? parseTimeToMinutes(pInicio) : 1140;
+          let em = (typeof parseTimeToMinutes === 'function') ? parseTimeToMinutes(pFim) : 1200;
+          let dur = em - sm;
+          if (dur <= 0) dur += 1440;
+
+          const bId = 'ARENA-B' + Math.floor(1000 + Math.random() * 9000);
+          bookingAvulsoPayload = {
+            id: bId,
+            court_id: finalDbCourtId,
+            customer_name: nome,
+            customer_phone: telefone,
+            customer_cpf: cpf,
+            date: pData,
+            start_time: pInicio,
+            end_time: pFim,
+            time: pInicio + ' às ' + pFim,
+            duration: dur,
+            total_price: pValor,
+            status: 'confirmed',
+            booking_type: 'avulso',
+            payment_method: 'Pendente',
+            observation: 'Partida agendada no cadastro de cliente (' + (obs || 'Avulso') + ')',
+            created_at: new Date().toISOString()
+          };
+        }
       } else {
-        const quadra = document.getElementById('novoClienteQuadra')?.value || 'Campo Society 01';
+        const quadraRaw = document.getElementById('novoClienteQuadra')?.value || 'fut6';
         const horario = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
-        observacao = '[Horário Fixo: ' + quadra + ' às ' + horario + ']';
+        const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(quadraRaw) : { id: quadraRaw, name: quadraRaw };
+        observacao = '[Horário Fixo: ' + resolvedCourt.name + ' às ' + horario + ']';
       }
 
       const newCust = {
@@ -12260,35 +12359,43 @@ window.newCourtItem = newCourtItem;
         } catch(err) {}
       };
 
-            let monthlyPayload = null;
+      let monthlyPayload = null;
       if (categoria === 'Mensalista') {
         let diaSemana = document.getElementById('novoClienteDiaSemana')?.value || 'Segunda-feira';
         const horarioFixo = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
-        const quadra = document.getElementById('novoClienteQuadra')?.value || 'Campo Society 01';
+        const quadraRaw = document.getElementById('novoClienteQuadra')?.value || 'fut6';
         const valorMensal = parseFloat(document.getElementById('novoClienteValorMensal')?.value) || 280;
         const dataVencimento = document.getElementById('novoClienteVencimento')?.value || '2026-12-09';
         const statusPag = document.getElementById('novoClienteSituacaoPagamento')?.value || 'pendente';
         const mId = 'mensal-' + Date.now();
+
+        const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(quadraRaw) : { id: quadraRaw, name: quadraRaw };
+        const finalDbCourtId = dbCourtMapping[resolvedCourt.id] || resolvedCourt.id;
 
         let dayLabel = diaSemana;
         if (!dayLabel.toLowerCase().startsWith('toda')) {
           dayLabel = 'Toda ' + (dayLabel.toLowerCase().includes('-feira') ? dayLabel : (dayLabel + '-feira'));
         }
 
+        const [sh, smin] = horarioFixo.includes(':') ? horarioFixo.split(':').map(Number) : [19, 0];
+        const endCalculado = String((sh + 1) % 24).padStart(2, '0') + ':' + String(smin).padStart(2, '0');
+
+        // Cria o registro canônico de mensalista com court_id obrigatório
         monthlyPayload = {
           id: mId,
           customer_id: custId,
           responsible_name: nome,
           team_name: nome,
           phone: telefone,
+          court_id: finalDbCourtId,
           monthly_price: valorMensal,
           day_of_week: diaSemana.toLowerCase().replace('-feira', ''),
           day_of_week_label: dayLabel,
           time: horarioFixo,
           start_time: horarioFixo,
-          end_time: (horarioFixo.includes(':') ? String(Number(horarioFixo.split(':')[0]) + 1).padStart(2, '0') + ':' + horarioFixo.split(':')[1] : '20:00'),
+          end_time: endCalculado,
           status: 'active',
-          observation: '[' + quadra + '] | [CPF: ' + (cpf || 'Não informado') + ']'
+          observation: '[' + resolvedCourt.name + '] | [CPF: ' + (cpf || 'Não informado') + ']'
         };
 
         if (typeof window.salvarStatusMensalidadeCliente === 'function') {
@@ -12305,9 +12412,25 @@ window.newCourtItem = newCourtItem;
               apikey: dbKey,
               Authorization: 'Bearer ' + dbKey,
               'Content-Type': 'application/json',
-              Prefer: 'return=minimal'
+              Prefer: 'resolution=merge-duplicates,return=minimal'
             },
             body: JSON.stringify(monthlyPayload)
+          });
+        } catch(err) {}
+      };
+
+      const insertBookingDb = async (dbUrl, dbKey) => {
+        if (!bookingAvulsoPayload) return;
+        try {
+          await fetch(dbUrl + '/rest/v1/bookings', {
+            method: 'POST',
+            headers: {
+              apikey: dbKey,
+              Authorization: 'Bearer ' + dbKey,
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify(bookingAvulsoPayload)
           });
         } catch(err) {}
       };
@@ -12316,12 +12439,38 @@ window.newCourtItem = newCourtItem;
         insertCustomerDb(cloudDbs.db2Url, cloudDbs.db2Key),
         insertCustomerDb(cloudDbs.db1Url, cloudDbs.db1Key),
         insertMonthlyDb(cloudDbs.db2Url, cloudDbs.db2Key),
-        insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key)
+        insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key),
+        insertBookingDb(cloudDbs.db2Url, cloudDbs.db2Key),
+        insertBookingDb(cloudDbs.db1Url, cloudDbs.db1Key)
       ]);
+
+      if (!window.adminGameState) window.adminGameState = { customers: [], monthlyMembers: [], bookings: [] };
+      if (!Array.isArray(window.adminGameState.customers)) window.adminGameState.customers = [];
+      if (!Array.isArray(window.adminGameState.monthlyMembers)) window.adminGameState.monthlyMembers = [];
+      if (!Array.isArray(window.adminGameState.bookings)) window.adminGameState.bookings = [];
 
       window.adminGameState.customers.unshift(newCust);
       if (monthlyPayload) {
         window.adminGameState.monthlyMembers.unshift(monthlyPayload);
+      }
+      if (bookingAvulsoPayload) {
+        window.adminGameState.bookings.unshift(bookingAvulsoPayload);
+      }
+
+      // Limpa cache de partidas por data para refletir imediatamente na grade
+      if (window.__matchesCacheByDate) {
+        window.__matchesCacheByDate.clear();
+      }
+
+      // Atualiza a grade de partidas e a régua de dias
+      if (typeof window.renderMovementMatches === 'function') {
+        window.renderMovementMatches();
+      }
+      if (typeof window.updateMovementCalendarStrip === 'function') {
+        window.updateMovementCalendarStrip();
+      }
+      if (typeof window.renderMovementCalendarStrip === 'function') {
+        window.renderMovementCalendarStrip();
       }
 
       window.fecharModalNovoCliente();
