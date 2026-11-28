@@ -4485,8 +4485,32 @@ window.pullCourtsFromCloud = async function() {
 
         // Prevalência de nome atualizado no Gist/Sync redundante ou Supabase
         const bestName = (syncMatch && syncMatch.name) ? syncMatch.name : (cc.name || '');
-        const priceNum = parseFloat(syncMatch?.base_price_per_hour || syncMatch?.price || cc.base_price_per_hour) || 100;
-        const promoNum = parseFloat(syncMatch?.discount_price_per_hour || syncMatch?.promo || cc.specs?.discount_price_per_hour || cc.promo) || Math.round(priceNum * 0.6);
+        // BLINDAGEM: Verifica se o usuário customizou o preço no sistema local
+        let userCustomPrices = {};
+        try {
+          const savedCustom = localStorage.getItem('arena_user_custom_court_prices_v1');
+          if (savedCustom) userCustomPrices = JSON.parse(savedCustom);
+        } catch(e) {}
+        const customForCourt = userCustomPrices[localId] || userCustomPrices[cc.id];
+
+        const defaultPriceMap = {
+          'fut5': 90,
+          'fut6': 100,
+          'fut7': 110,
+          'futmesa': 35,
+          'areia': 60,
+          'society': 120
+        };
+        const baseOfficialPrice = defaultPriceMap[localId] || 100;
+
+        let priceNum = customForCourt ? customForCourt.price : (existing ? (existing.price || baseOfficialPrice) : baseOfficialPrice);
+        let promoNum = customForCourt ? customForCourt.promo : (existing ? (existing.promo !== undefined ? existing.promo : Math.round(priceNum * 0.6)) : Math.round(priceNum * 0.6));
+        
+        // Se NÃO há customização do usuário, aceita o banco caso não seja o valor default arbitrário
+        if (!customForCourt && !existing) {
+          priceNum = parseFloat(syncMatch?.base_price_per_hour || syncMatch?.price || cc.base_price_per_hour) || baseOfficialPrice;
+          promoNum = parseFloat(syncMatch?.discount_price_per_hour || syncMatch?.promo || cc.specs?.discount_price_per_hour || cc.promo) || Math.round(priceNum * 0.6);
+        }
         const pStart = cc.specs?.discount_start_time || '09:00';
         const pEnd = cc.specs?.discount_end_time || '16:00';
         const hOpen = cc.specs?.opening_time || '06:00';
@@ -4558,6 +4582,21 @@ window.pullCourtsFromCloud = async function() {
 async function persistCourtState(specificCourtId) {
   try {
     localStorage.setItem(COURT_STORAGE_KEY, JSON.stringify(courtState));
+    // BLINDAGEM TOTAL: Armazena permanentemente os preços salvos pelo usuário para que pulls do banco de dados NUNCA sobrescrevam
+    if (Array.isArray(courtState.courts)) {
+      const customPrices = {};
+      courtState.courts.forEach(c => {
+        if (c && c.id) {
+          customPrices[c.id] = {
+            price: parseFloat(c.price || 0),
+            promo: parseFloat(c.promo || 0),
+            name: c.name || '',
+            updatedAt: Date.now()
+          };
+        }
+      });
+      localStorage.setItem('arena_user_custom_court_prices_v1', JSON.stringify(customPrices));
+    }
   } catch(e) {}
 
   // Sincroniza em memória ADMIN_COURTS e adminGameState.courts
@@ -5820,6 +5859,20 @@ window.newCourtItem = newCourtItem;
             <label class="block text-[11px] font-bold text-purple-950 mb-1">Data do 1º Vencimento *</label>
             <input type="date" id="novoClienteVencimento" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500" />
           </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-950 mb-1">🔄 Ciclo de Renovação</label>
+            <select id="novoClienteCicloRenovacao" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 cursor-pointer font-bold text-slate-800">
+              <option value="30" selected>Mensal (a cada 30 dias)</option>
+              <option value="60">Bimestral (a cada 60 dias)</option>
+              <option value="90">Trimestral (a cada 90 dias)</option>
+              <option value="180">Semestral (a cada 180 dias)</option>
+              <option value="365">Anual (a cada 365 dias)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-950 mb-1">📅 Próxima Renovação</label>
+            <input type="text" id="novoClienteProximaRenovacaoPrevista" readonly placeholder="Calculado automaticamente" class="w-full px-3.5 py-2 text-sm bg-slate-100 border border-purple-100 rounded-xl text-emerald-800 font-black cursor-not-allowed" />
+          </div>
           <div class="sm:col-span-2">
             <label class="block text-[11px] font-bold text-purple-950 mb-1">Situação do Pagamento Inicial</label>
             <select id="novoClienteSituacaoPagamento" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500">
@@ -5936,8 +5989,34 @@ window.newCourtItem = newCourtItem;
       </button>
     </div>
 
-    <form onsubmit="handleSaveDirectBooking(event)" class="p-2.5 sm:p-3 space-y-1.5 overflow-y-auto text-xs overscroll-contain touch-pan-y">
+    <form onsubmit="handleSaveDirectBooking(event)" class="p-2.5 sm:p-3 space-y-2 overflow-y-auto text-xs overscroll-contain touch-pan-y">
       
+      <!-- Seletor de Categoria: Avulso vs Mensalista Fixo -->
+      <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200">
+        <input type="hidden" id="directBookingCategory" value="avulso" />
+        <button 
+          type="button" 
+          id="btnBalcaoTypeAvulso" 
+          onclick="window.setDirectBookingType('avulso')"
+          class="flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-xs cursor-pointer"
+        >
+          <span>👤 Avulso (Partida Única)</span>
+        </button>
+        <button 
+          type="button" 
+          id="btnBalcaoTypeFixo" 
+          onclick="window.setDirectBookingType('mensalista')"
+          class="flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer"
+        >
+          <span>👑 Fixo / Mensalista (Semanal)</span>
+        </button>
+      </div>
+
+      <div id="balcaoFixoAlert" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg p-2 text-[11px] font-semibold flex items-center gap-2">
+        <i data-lucide="repeat" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+        <span><b>Partida Fixa:</b> Este horário será fixado semanalmente para o mensalista na grade de jogos.</span>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label class="block text-[8px] font-bold text-slate-500 uppercase tracking-tight mb-0.5">Nome do Titular *</label>
@@ -11235,7 +11314,7 @@ window.newCourtItem = newCourtItem;
     };
   };
 
-  window.salvarStatusMensalidadeCliente = function(nomeCliente, status, valor, vencimentoISO) {
+  window.salvarStatusMensalidadeCliente = function(nomeCliente, status, valor, vencimentoISO, cicloDias = 30) {
     const key = (nomeCliente || '').toLowerCase();
     if (!key) return;
     let map = {};
@@ -11244,10 +11323,12 @@ window.newCourtItem = newCourtItem;
       if (saved) map = JSON.parse(saved);
     } catch(e) {}
 
+    const cicloFinal = parseInt(cicloDias) || map[key]?.cicloDias || 30;
     map[key] = {
       status: status || 'pago',
       valor: parseFloat(valor) || 280,
       vencimentoISO: vencimentoISO || '2026-12-05',
+      cicloDias: cicloFinal,
       updatedAt: new Date().toISOString()
     };
     try {
@@ -11874,9 +11955,17 @@ window.newCourtItem = newCourtItem;
     const vencAtual = (inVenc && inVenc.value) ? inVenc.value : '2026-11-08';
 
     // Adiciona 30 dias à data atual de vencimento
+    let customCiclo = 30;
+    try {
+      const savedMap = JSON.parse(localStorage.getItem('arena_mensalidades_status_v1') || '{}');
+      if (savedMap[nome.toLowerCase()] && savedMap[nome.toLowerCase()].cicloDias) {
+        customCiclo = parseInt(savedMap[nome.toLowerCase()].cicloDias) || 30;
+      }
+    } catch(e) {}
+
     const [vy, vm, vd] = vencAtual.split('-').map(Number);
     const d = new Date(vy, vm - 1, vd, 12, 0, 0);
-    d.setDate(d.getDate() + 30);
+    d.setDate(d.getDate() + customCiclo);
 
     const ny = d.getFullYear();
     const nm = String(d.getMonth() + 1).padStart(2, '0');
@@ -12250,7 +12339,30 @@ window.newCourtItem = newCourtItem;
     const inPartidaData = document.getElementById('novoClientePartidaData');
     if (inPartidaData) inPartidaData.value = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0];
 
-    if (inVenc) inVenc.value = '2026-12-09';
+    const inCiclo = document.getElementById('novoClienteCicloRenovacao');
+    const inPrevista = document.getElementById('novoClienteProximaRenovacaoPrevista');
+
+    const updatePrevista = () => {
+      if (!inVenc || !inPrevista) return;
+      const vVal = inVenc.value || new Date().toISOString().split('T')[0];
+      const cVal = parseInt(inCiclo ? inCiclo.value : '30') || 30;
+      const [vy, vm, vd] = vVal.split('-').map(Number);
+      const nextDate = new Date(vy, vm - 1, vd, 12, 0, 0);
+      nextDate.setDate(nextDate.getDate() + cVal);
+      const nd = String(nextDate.getDate()).padStart(2, '0');
+      const nm = String(nextDate.getMonth() + 1).padStart(2, '0');
+      const ny = nextDate.getFullYear();
+      inPrevista.value = `${nd}/${nm}/${ny} (+${cVal}d)`;
+    };
+
+    if (inVenc) {
+      const d = new Date();
+      d.setDate(d.getDate() + 30);
+      inVenc.value = d.toISOString().split('T')[0];
+      inVenc.onchange = updatePrevista;
+    }
+    if (inCiclo) inCiclo.onchange = updatePrevista;
+    updatePrevista();
 
     window.selecionarCategoriaNovoCliente('Avulso');
 
@@ -12398,8 +12510,9 @@ window.newCourtItem = newCourtItem;
           observation: '[' + resolvedCourt.name + '] | [CPF: ' + (cpf || 'Não informado') + ']'
         };
 
+        const cicloDias = parseInt(document.getElementById('novoClienteCicloRenovacao')?.value || '30') || 30;
         if (typeof window.salvarStatusMensalidadeCliente === 'function') {
-          window.salvarStatusMensalidadeCliente(nome, statusPag, valorMensal, dataVencimento);
+          window.salvarStatusMensalidadeCliente(nome, statusPag, valorMensal, dataVencimento, cicloDias);
         }
       }
 
@@ -13316,7 +13429,40 @@ window.newCourtItem = newCourtItem;
     }
   };
 
+  window.setDirectBookingType = function(type) {
+    const inputCat = document.getElementById('directBookingCategory');
+    const btnAvulso = document.getElementById('btnBalcaoTypeAvulso');
+    const btnFixo = document.getElementById('btnBalcaoTypeFixo');
+    const alertFixo = document.getElementById('balcaoFixoAlert');
+    const selPay = document.getElementById('directBookingPayment');
+
+    if (inputCat) inputCat.value = type;
+
+    if (type === 'mensalista') {
+      if (btnAvulso) {
+        btnAvulso.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+      if (btnFixo) {
+        btnFixo.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-emerald-700 text-white shadow-xs cursor-pointer';
+      }
+      if (alertFixo) alertFixo.classList.remove('hidden');
+      if (selPay) selPay.value = 'Mensal';
+    } else {
+      if (btnAvulso) {
+        btnAvulso.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-xs cursor-pointer';
+      }
+      if (btnFixo) {
+        btnFixo.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+      if (alertFixo) alertFixo.classList.add('hidden');
+      if (selPay && selPay.value === 'Mensal') selPay.value = 'Pendente';
+    }
+  };
+
   window.openDirectBookingModal = function() {
+    if (typeof window.setDirectBookingType === 'function') {
+      window.setDirectBookingType('avulso');
+    }
     window.__balcaoHasUserInteracted = false;
     window.__balcaoSelectionHistory = [];
     window.__balcaoClickState = null;
@@ -13536,6 +13682,9 @@ window.newCourtItem = newCourtItem;
     let calcDuration = endM - startM;
     if (calcDuration <= 0) calcDuration += 1440;
 
+    const bookingCategory = document.getElementById('directBookingCategory')?.value || 'avulso';
+    const isFixo = (bookingCategory === 'mensalista');
+
     const newBooking = {
       id: bookingId,
       court_id: dbCourtId,
@@ -13549,11 +13698,66 @@ window.newCourtItem = newCourtItem;
       duration: calcDuration,
       total_price: price,
       status: 'confirmed',
-      booking_type: 'avulso',
-      payment_method: payment,
-      observation: obs,
+      booking_type: isFixo ? 'mensalista' : 'avulso',
+      payment_method: isFixo ? 'Mensal' : payment,
+      observation: (isFixo ? '[MENSALISTA FIXO BALCÃO] ' : '') + obs,
       created_at: new Date().toISOString()
     };
+
+    // Se for Fixo / Mensalista, cria o contrato permanente em monthly_members
+    if (isFixo) {
+      const [dy, dm, dd] = date.split('-').map(Number);
+      const dtObj = new Date(dy, dm - 1, dd, 12, 0, 0);
+      const weekDaysFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const diaSemanaTexto = weekDaysFull[dtObj.getDay()];
+      const mId = 'mensal-' + Date.now();
+      const cId = 'cust-' + Date.now();
+
+      const newMonthly = {
+        id: mId,
+        customer_id: cId,
+        responsible_name: name,
+        team_name: name,
+        phone: phone,
+        court_id: dbCourtId,
+        monthly_price: price > 0 ? price : 280,
+        day_of_week: diaSemanaTexto.toLowerCase().replace('-feira', ''),
+        day_of_week_label: 'Toda ' + (diaSemanaTexto.toLowerCase().includes('-feira') ? diaSemanaTexto : (diaSemanaTexto + '-feira')),
+        time: start,
+        start_time: start,
+        end_time: end,
+        status: 'active',
+        observation: '[' + court.name + '] Agendado via Balcão (Fixo) | CPF: ' + (cpf || 'Não informado')
+      };
+
+      if (!window.adminGameState.monthlyMembers) window.adminGameState.monthlyMembers = [];
+      window.adminGameState.monthlyMembers.push(newMonthly);
+
+      // Sincroniza contrato na nuvem dual-cloud
+      const insertMonthlyDb = async (dbUrl, dbKey) => {
+        try {
+          await fetch(dbUrl + '/rest/v1/monthly_members', {
+            method: 'POST',
+            headers: {
+              apikey: dbKey,
+              Authorization: 'Bearer ' + dbKey,
+              'Content-Type': 'application/json',
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify(newMonthly)
+          });
+        } catch(err) {}
+      };
+
+      if (typeof cloudDbs !== 'undefined') {
+        insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key);
+        insertMonthlyDb(cloudDbs.db2Url, cloudDbs.db2Key);
+      }
+
+      if (typeof window.salvarStatusMensalidadeCliente === 'function') {
+        window.salvarStatusMensalidadeCliente(name, payment === 'Pago' ? 'pago' : 'pendente', price > 0 ? price : 280, date, 30);
+      }
+    }
 
     // 1. Salva imediatamente em memória
     window.adminGameState.bookings.unshift(newBooking);
