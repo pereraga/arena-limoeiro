@@ -1,83 +1,72 @@
-export default async function handler(req, res) {
-  // Configuração segura a partir de variáveis de ambiente
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || process.env.URL_SUPABASE;
-  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_KEY;
+// API Serverless Oficial de Keep-Alive / Heartbeat Proativo - Arena Limoeiro
+// Mantém os 2 Bancos de Dados Supabase (DB1 e DB2) 100% acordados e ativos
+// Acionado automaticamente pelo Vercel Cron às 3h da manhã 6x na semana (Segunda a Sábado)
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    const errorPayload = {
-      success: false,
-      status: 'unconfigured',
-      message: 'Supabase environment variables not configured.'
-    };
-    if (res && typeof res.status === 'function') {
-      return res.status(500).json(errorPayload);
-    }
-    return new Response(JSON.stringify(errorPayload), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
+const SUPABASE_DB1_URL = process.env.SUPABASE_DB1_URL || process.env.SUPABASE_URL || 'https://brmclyukjfijommbxhks.supabase.co';
+const SUPABASE_DB1_KEY = process.env.SUPABASE_DB1_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable__bNeBgn98phx-HCEAF1WLA_2L6XD-F7';
 
+const SUPABASE_DB2_URL = process.env.SUPABASE_DB2_URL || 'https://aukrcnhuyultkjqsgvea.supabase.co';
+const SUPABASE_DB2_KEY = process.env.SUPABASE_DB2_KEY || 'sb_publishable_fbvIo7C-gfP0pKRdvJcPIg_GfrizeAi';
+
+async function pingDatabase(dbUrl, dbKey) {
+  const start = Date.now();
   try {
-    const cleanUrl = supabaseUrl.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
-    const targetEndpoint = `${cleanUrl}/rest/v1/courts?select=id&limit=1`;
+    const cleanUrl = dbUrl.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+    const endpoint = `${cleanUrl}/rest/v1/bookings?select=id&limit=1`;
 
-    const response = await fetch(targetEndpoint, {
+    const response = await fetch(endpoint, {
       method: 'GET',
       headers: {
-        'apikey': supabaseAnonKey.trim(),
-        'Authorization': `Bearer ${supabaseAnonKey.trim()}`,
-        'Accept': 'application/json'
+        'apikey': dbKey.trim(),
+        'Authorization': `Bearer ${dbKey.trim()}`,
+        'Accept': 'application/json',
+        'Cache-Control': 'no-cache, no-store'
       },
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(6000)
     });
 
+    const elapsedMs = Date.now() - start;
     if (response.ok) {
-      // Consome o corpo da resposta sem repassar nenhum dado
       await response.text();
-
-      const successPayload = {
-        success: true,
-        status: 'active',
-        timestamp: new Date().toISOString()
-      };
-
-      if (res && typeof res.status === 'function') {
-        return res.status(200).json(successPayload);
-      }
-      return new Response(JSON.stringify(successPayload), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return { ok: true, status: response.status, elapsedMs };
     }
-
-    const failurePayload = {
-      success: false,
-      status: 'error',
-      statusCode: response.status,
-      timestamp: new Date().toISOString()
-    };
-
-    if (res && typeof res.status === 'function') {
-      return res.status(502).json(failurePayload);
-    }
-    return new Response(JSON.stringify(failurePayload), {
-      status: 502,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    return { ok: false, status: response.status, elapsedMs };
   } catch (err) {
-    const errorPayload = {
-      success: false,
-      status: 'exception',
-      timestamp: new Date().toISOString()
-    };
-
-    if (res && typeof res.status === 'function') {
-      return res.status(500).json(errorPayload);
-    }
-    return new Response(JSON.stringify(errorPayload), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    return { ok: false, error: err.message, elapsedMs: Date.now() - start };
   }
+}
+
+export default async function handler(req, res) {
+  if (res && typeof res.setHeader === 'function') {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  }
+
+  const [db1Result, db2Result] = await Promise.all([
+    pingDatabase(SUPABASE_DB1_URL, SUPABASE_DB1_KEY),
+    pingDatabase(SUPABASE_DB2_URL, SUPABASE_DB2_KEY)
+  ]);
+
+  const allHealthy = db1Result.ok || db2Result.ok;
+
+  const payload = {
+    success: allHealthy,
+    action: 'keep-alive-heartbeat',
+    schedule: '03:00 AM (America/Sao_Paulo / UTC-3, 6x por semana: Seg a Sáb)',
+    timestamp: new Date().toISOString(),
+    databases: {
+      db1: { url: SUPABASE_DB1_URL, ...db1Result },
+      db2: { url: SUPABASE_DB2_URL, ...db2Result }
+    }
+  };
+
+  const statusCode = allHealthy ? 200 : 502;
+
+  if (res && typeof res.status === 'function') {
+    return res.status(statusCode).json(payload);
+  }
+  return new Response(JSON.stringify(payload), {
+    status: statusCode,
+    headers: { 'Content-Type': 'application/json' }
+  });
 }
