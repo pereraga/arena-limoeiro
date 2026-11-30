@@ -12829,6 +12829,18 @@ window.newCourtItem = newCourtItem;
     }
   };
 
+  
+  window.toggleAgendamentoAvulsoCadastro = function(ativado) {
+    const box = document.getElementById('boxCamposPartidaAvulso');
+    if (!box) return;
+    if (ativado) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+    if (window.lucide) lucide.createIcons();
+  };
+
   window.abrirModalNovoCliente = function() {
     const modal = document.getElementById('modalNovoClienteArena');
     if (!modal) return;
@@ -12838,7 +12850,7 @@ window.newCourtItem = newCourtItem;
 
     const inVenc = document.getElementById('novoClienteVencimento');
     const chkPartida = document.getElementById('novoClienteAgendarPartidaAvulso');
-    if (chkPartida) { chkPartida.checked = false; window.toggleAgendamentoAvulsoCadastro(false); }
+    if (chkPartida) { chkPartida.checked = false; if (typeof window.toggleAgendamentoAvulsoCadastro === "function") window.toggleAgendamentoAvulsoCadastro(false); else { const b = document.getElementById("boxCamposPartidaAvulso"); if (b) b.classList.add("hidden"); } }
     const inPartidaData = document.getElementById('novoClientePartidaData');
     if (inPartidaData) inPartidaData.value = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0];
 
