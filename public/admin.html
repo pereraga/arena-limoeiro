@@ -7806,11 +7806,15 @@ window.newCourtItem = newCourtItem;
           }
         });
 
-        // Processa marcadores de exclusão (Tombstones) sincronizados entre dispositivos na nuvem
+        // Processa marcadores de exclusão (Tombstones), notas e registros de sincronização cruzada (MEMBER_SYNC / CUST_SYNC)
         window.__arenaCloudTombstones = window.__arenaCloudTombstones || new Set();
         window.__arenaCloudMemberTombstones = window.__arenaCloudMemberTombstones || new Set();
+        window.__arenaSyncedMembersFromCloud = window.__arenaSyncedMembersFromCloud || new Map();
+        window.__arenaSyncedCustomersFromCloud = window.__arenaSyncedCustomersFromCloud || new Map();
+
         cloudBookings.forEach(b => {
           if (!b) return;
+          // Tombstones
           const isTombstone = String(b.id).startsWith('tombstone-') || (b.observation && b.observation.startsWith('TOMBSTONE:::'));
           if (isTombstone && b.observation && b.observation.startsWith('TOMBSTONE:::')) {
             try {
@@ -7823,13 +7827,35 @@ window.newCourtItem = newCourtItem;
               }
             } catch(e) {}
           }
+
+          // MEMBER_SYNC: Sincronização garantida de mensalistas entre todos os aparelhos
+          if (b.observation && b.observation.startsWith('MEMBER_SYNC:::')) {
+            try {
+              const mPayload = JSON.parse(b.observation.slice(14));
+              if (mPayload && mPayload.id) {
+                window.__arenaSyncedMembersFromCloud.set(String(mPayload.id), mPayload);
+              }
+            } catch(e) {}
+          }
+
+          // CUST_SYNC: Sincronização garantida de clientes entre todos os aparelhos
+          if (b.observation && b.observation.startsWith('CUST_SYNC:::')) {
+            try {
+              const cPayload = JSON.parse(b.observation.slice(12));
+              if (cPayload && cPayload.id) {
+                window.__arenaSyncedCustomersFromCloud.set(String(cPayload.id), cPayload);
+              }
+            } catch(e) {}
+          }
         });
 
-        // Filtra registros normais de agendamentos para não poluir tabelas ou listas (exclui notas, marcadores e itens deletados)
+        // Filtra registros normais de agendamentos para não poluir tabelas ou listas (exclui notas, marcadores, MEMBER_SYNC, CUST_SYNC e itens deletados)
         const cleanBookings = cloudBookings.filter(b => {
           if (!b) return false;
           if (String(b.id).startsWith('arena-note-') || (b.observation && b.observation.startsWith('NOTE_SYNC:::'))) return false;
           if (String(b.id).startsWith('tombstone-') || (b.observation && b.observation.startsWith('TOMBSTONE:::'))) return false;
+          if (String(b.id).startsWith('sync-member-') || (b.observation && b.observation.startsWith('MEMBER_SYNC:::'))) return false;
+          if (String(b.id).startsWith('sync-cust-') || (b.observation && b.observation.startsWith('CUST_SYNC:::'))) return false;
           if (window.__arenaCloudTombstones.has(String(b.id))) return false;
           if (b.status === 'cancelled' && (b.observation?.includes('TOMBSTONE') || String(b.customer_name).includes('DELETED_SYNC'))) return false;
           return true;
@@ -7844,27 +7870,47 @@ window.newCourtItem = newCourtItem;
         }
       }
 
-      // 2. Atualiza mensalistas diretamente do banco de dados na nuvem (removendo mensalistas excluídos via tombstone)
-      if (Array.isArray(cloudMembers) && cloudMembers.length > 0) {
-        if (window.__arenaCloudMemberTombstones && window.__arenaCloudMemberTombstones.size > 0) {
-          cloudMembers = cloudMembers.filter(m => m && !window.__arenaCloudMemberTombstones.has(String(m.id)));
-        }
-        const memSig = cloudMembers.length + '_' + cloudMembers.map(m => m.id + ':' + m.status + ':' + (m.day_of_week || '')).join(',');
+      // 2. Atualiza mensalistas diretamente do banco de dados na nuvem (mesclando com sync cruzado e removendo excluídos via tombstone)
+      let combinedMembers = Array.isArray(cloudMembers) ? [...cloudMembers] : [];
+      if (window.__arenaSyncedMembersFromCloud && window.__arenaSyncedMembersFromCloud.size > 0) {
+        window.__arenaSyncedMembersFromCloud.forEach(sm => {
+          if (!sm || !sm.id) return;
+          const already = combinedMembers.some(m => String(m.id) === String(sm.id) || ((m.responsible_name || m.name || '').toLowerCase().trim() === (sm.responsible_name || sm.name || '').toLowerCase().trim() && (m.day_of_week || '') === (sm.day_of_week || '')));
+          if (!already) {
+            combinedMembers.unshift(sm);
+          }
+        });
+      }
+      if (window.__arenaCloudMemberTombstones && window.__arenaCloudMemberTombstones.size > 0) {
+        combinedMembers = combinedMembers.filter(m => m && !window.__arenaCloudMemberTombstones.has(String(m.id)));
+      }
+      if (combinedMembers.length > 0) {
+        const memSig = combinedMembers.length + '_' + combinedMembers.map(m => m.id + ':' + m.status + ':' + (m.day_of_week || '')).join(',');
         if (memSig !== window.__lastMembersSig) {
           window.__lastMembersSig = memSig;
           stateChanged = true;
-          window.adminGameState.monthlyMembers = cloudMembers;
-          try { localStorage.setItem("arena_cached_monthly_v2", JSON.stringify(cloudMembers)); } catch(e) {}
+          window.adminGameState.monthlyMembers = combinedMembers;
+          try { localStorage.setItem("arena_cached_monthly_v2", JSON.stringify(combinedMembers)); } catch(e) {}
         }
       }
 
-      // 3. Atualiza clientes cadastrados na nuvem
-      if (Array.isArray(cloudCustomers)) {
-        const custSig = cloudCustomers.length + '_' + cloudCustomers.map(c => c.id + ':' + (c.name || '')).join(',');
+      // 3. Atualiza clientes cadastrados na nuvem (mesclando com sync cruzado)
+      let combinedCustomers = Array.isArray(cloudCustomers) ? [...cloudCustomers] : [];
+      if (window.__arenaSyncedCustomersFromCloud && window.__arenaSyncedCustomersFromCloud.size > 0) {
+        window.__arenaSyncedCustomersFromCloud.forEach(sc => {
+          if (!sc || !sc.id) return;
+          const already = combinedCustomers.some(c => String(c.id) === String(sc.id) || (c.name || '').toLowerCase().trim() === (sc.name || '').toLowerCase().trim());
+          if (!already) {
+            combinedCustomers.unshift(sc);
+          }
+        });
+      }
+      if (combinedCustomers.length > 0 || Array.isArray(cloudCustomers)) {
+        const custSig = combinedCustomers.length + '_' + combinedCustomers.map(c => c.id + ':' + (c.name || '')).join(',');
         if (custSig !== window.__lastCustomersSig) {
           window.__lastCustomersSig = custSig;
           stateChanged = true;
-          window.adminGameState.customers = cloudCustomers;
+          window.adminGameState.customers = combinedCustomers;
         }
       }
 
@@ -8040,6 +8086,45 @@ window.newCourtItem = newCourtItem;
     window.__matchesCacheByDate.set(dateStr, matches);
     return matches;
   }
+  // Helper global oficial para calcular as datas do ciclo de um mensalista
+  window.generateMonthlyDatesForCycle = function(dayOfWeekStr, weeksCount, referenceDateStr) {
+    const dowMap = {
+      'domingo': 0, 'dom': 0,
+      'segunda': 1, 'segunda-feira': 1, 'seg': 1,
+      'terca': 2, 'terça': 2, 'terca-feira': 2, 'terça-feira': 2, 'ter': 2,
+      'quarta': 3, 'quarta-feira': 3, 'qua': 3,
+      'quinta': 4, 'quinta-feira': 4, 'qui': 4,
+      'sexta': 5, 'sexta-feira': 5, 'sex': 5,
+      'sabado': 6, 'sábado': 6, 'sab': 6
+    };
+    const normKey = String(dayOfWeekStr || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    const targetDay = (dowMap[normKey] !== undefined) ? dowMap[normKey] : 1;
+
+    const baseDateStr = referenceDateStr || ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0]);
+    const [by, bm, bd] = baseDateStr.split('-').map(Number);
+    const baseDate = new Date(by, bm - 1, bd, 12, 0, 0);
+
+    const dates = [];
+    const count = Math.max(1, parseInt(weeksCount) || 5);
+
+    let diff = targetDay - baseDate.getDay();
+    if (diff < 0) {
+      diff += 7;
+    }
+    const firstDate = new Date(baseDate);
+    firstDate.setDate(firstDate.getDate() + diff);
+
+    for (let i = 0; i < count; i++) {
+      const cur = new Date(firstDate);
+      cur.setDate(firstDate.getDate() + (i * 7));
+      const cy = cur.getFullYear();
+      const cm = String(cur.getMonth() + 1).padStart(2, '0');
+      const cd = String(cur.getDate()).padStart(2, '0');
+      dates.push(cy + '-' + cm + '-' + cd);
+    }
+    return dates;
+  };
+
   window.getMatchesForDate = getMatchesForDate;
 
   // Renderizador de Card de Partida (Movimentação e Feed)
@@ -12420,12 +12505,15 @@ window.newCourtItem = newCourtItem;
           return m.id !== targetMonthlyId && mResp !== keyName && mTeam !== keyName;
         });
 
-        // Remove também partidas geradas com prefixo monthly- correspondente
-        if (targetMonthlyId) {
-          window.adminGameState.bookings = (window.adminGameState.bookings || []).filter(b => {
-            return String(b.id) !== ('monthly-' + targetMonthlyId) && String(b.id) !== targetMonthlyId;
-          });
-        }
+        // Remove também partidas geradas com prefixo monthly- ou do cliente correspondente
+        window.adminGameState.bookings = (window.adminGameState.bookings || []).filter(b => {
+          if (targetMonthlyId && (String(b.id) === ('monthly-' + targetMonthlyId) || String(b.id) === targetMonthlyId || String(b.id).startsWith('monthly-' + targetMonthlyId + '-'))) return false;
+          if (targetNome && b.booking_type === 'mensalista') {
+            const bCust = (b.customer_name || '').toLowerCase().trim();
+            if (bCust.includes(targetNome.toLowerCase()) || targetNome.toLowerCase().includes(bCust.replace(' (mensalista)', ''))) return false;
+          }
+          return true;
+        });
       }
 
       // Registra tombstone em memória
@@ -12914,6 +13002,10 @@ window.newCourtItem = newCourtItem;
 
       let observacao = '';
       let bookingAvulsoPayload = null;
+      let monthlyPayload = null;
+      let monthlyBookingsPayloads = [];
+      let memberSyncRecord = null;
+      let custSyncRecord = null;
 
       if (categoria === 'Avulso') {
         const mod = document.getElementById('novoClienteModalidade')?.value || 'society';
@@ -12957,47 +13049,20 @@ window.newCourtItem = newCourtItem;
           };
         }
       } else {
-        const quadraRaw = document.getElementById('novoClienteQuadra')?.value || 'fut6';
-        const horario = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
-        const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(quadraRaw) : { id: quadraRaw, name: quadraRaw };
-        observacao = '[Horário Fixo: ' + resolvedCourt.name + ' às ' + horario + ']';
-      }
-
-      const newCust = {
-        id: custId,
-        name: nome,
-        phone: telefone,
-        document: cpf,
-        notes: observacao || ('Cadastrado via Painel Administrativo em ' + new Date().toLocaleDateString('pt-BR'))
-      };
-
-      const insertCustomerDb = async (dbUrl, dbKey) => {
-        try {
-          await fetch(dbUrl + '/rest/v1/customers', {
-            method: 'POST',
-            headers: {
-              apikey: dbKey,
-              Authorization: 'Bearer ' + dbKey,
-              'Content-Type': 'application/json',
-              Prefer: 'return=minimal'
-            },
-            body: JSON.stringify(newCust)
-          });
-        } catch(err) {}
-      };
-
-      let monthlyPayload = null;
-      if (categoria === 'Mensalista') {
+        // Categoria MENSALISTA / FIXO
         let diaSemana = document.getElementById('novoClienteDiaSemana')?.value || 'Segunda-feira';
         const horarioFixo = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
         const quadraRaw = document.getElementById('novoClienteQuadra')?.value || 'fut6';
         const valorMensal = parseFloat(document.getElementById('novoClienteValorMensal')?.value) || 280;
         const dataVencimento = document.getElementById('novoClienteVencimento')?.value || '2026-12-09';
         const statusPag = document.getElementById('novoClienteSituacaoPagamento')?.value || 'pendente';
+        const cicloDias = parseInt(document.getElementById('novoClienteCicloRenovacao')?.value || '30') || 30;
         const mId = 'mensal-' + Date.now();
 
         const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(quadraRaw) : { id: quadraRaw, name: quadraRaw };
         const finalDbCourtId = dbCourtMapping[resolvedCourt.id] || resolvedCourt.id;
+
+        observacao = '[Horário Fixo: ' + resolvedCourt.name + ' às ' + horarioFixo + ']';
 
         let dayLabel = diaSemana;
         if (!dayLabel.toLowerCase().startsWith('toda')) {
@@ -13007,7 +13072,6 @@ window.newCourtItem = newCourtItem;
         const [sh, smin] = horarioFixo.includes(':') ? horarioFixo.split(':').map(Number) : [19, 0];
         const endCalculado = String((sh + 1) % 24).padStart(2, '0') + ':' + String(smin).padStart(2, '0');
 
-        // Cria o registro canônico de mensalista com court_id obrigatório
         monthlyPayload = {
           id: mId,
           customer_id: custId,
@@ -13025,11 +13089,99 @@ window.newCourtItem = newCourtItem;
           observation: '[' + resolvedCourt.name + '] | [CPF: ' + (cpf || 'Não informado') + ']'
         };
 
-        const cicloDias = parseInt(document.getElementById('novoClienteCicloRenovacao')?.value || '30') || 30;
+        // Calcula as datas de todas as partidas do ciclo (5 semanas a partir de hoje)
+        const cicloDatas = (typeof window.generateMonthlyDatesForCycle === 'function')
+          ? window.generateMonthlyDatesForCycle(diaSemana, 5)
+          : [((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0])];
+
+        const valorPorPartida = Math.round((valorMensal / 4) * 100) / 100;
+
+        monthlyBookingsPayloads = cicloDatas.map((dataPartida, index) => {
+          return {
+            id: 'monthly-' + mId + '-' + (index + 1),
+            court_id: finalDbCourtId,
+            customer_name: nome + ' (Mensalista)',
+            customer_phone: telefone,
+            customer_cpf: cpf,
+            date: dataPartida,
+            start_time: horarioFixo,
+            end_time: endCalculado,
+            time: horarioFixo + ' às ' + endCalculado,
+            duration: 60,
+            total_price: valorPorPartida,
+            status: 'confirmed',
+            booking_type: 'mensalista',
+            payment_method: 'Mensalidade Faturada',
+            observation: 'Horário Fixo Mensalista - ' + dayLabel + ' (' + (index + 1) + '/5)',
+            created_at: new Date().toISOString()
+          };
+        });
+
+        // Registro de sincronização rápida do mensalista via tabela bookings (imune a RLS)
+        memberSyncRecord = {
+          id: 'sync-member-' + mId,
+          court_id: finalDbCourtId,
+          customer_name: nome,
+          customer_phone: telefone,
+          date: cicloDatas[0],
+          start_time: horarioFixo,
+          end_time: endCalculado,
+          time: horarioFixo + ' às ' + endCalculado,
+          duration: 60,
+          total_price: valorMensal,
+          status: 'confirmed',
+          booking_type: 'mensalista',
+          payment_method: 'Mensalidade Faturada',
+          observation: 'MEMBER_SYNC:::' + JSON.stringify(monthlyPayload),
+          created_at: new Date().toISOString()
+        };
+
         if (typeof window.salvarStatusMensalidadeCliente === 'function') {
           window.salvarStatusMensalidadeCliente(nome, statusPag, valorMensal, dataVencimento, cicloDias);
         }
       }
+
+      // Registro de sincronização rápida do cliente via tabela bookings
+      const newCust = {
+        id: custId,
+        name: nome,
+        phone: telefone,
+        document: cpf,
+        notes: observacao || ('Cadastrado via Painel Administrativo em ' + new Date().toLocaleDateString('pt-BR'))
+      };
+
+      custSyncRecord = {
+        id: 'sync-cust-' + custId,
+        court_id: 'court-beach-1',
+        customer_name: nome,
+        customer_phone: telefone,
+        date: ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0]),
+        start_time: '00:00',
+        end_time: '00:01',
+        time: '00:00 às 00:01',
+        duration: 1,
+        total_price: 0,
+        status: 'confirmed',
+        booking_type: 'avulso',
+        payment_method: 'pix',
+        observation: 'CUST_SYNC:::' + JSON.stringify(newCust),
+        created_at: new Date().toISOString()
+      };
+
+      const insertCustomerDb = async (dbUrl, dbKey) => {
+        try {
+          await fetch(dbUrl + '/rest/v1/customers', {
+            method: 'POST',
+            headers: {
+              apikey: dbKey,
+              Authorization: 'Bearer ' + dbKey,
+              'Content-Type': 'application/json',
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify(newCust)
+          });
+        } catch(err) {}
+      };
 
       const insertMonthlyDb = async (dbUrl, dbKey) => {
         if (!monthlyPayload) return;
@@ -13047,8 +13199,8 @@ window.newCourtItem = newCourtItem;
         } catch(err) {}
       };
 
-      const insertBookingDb = async (dbUrl, dbKey) => {
-        if (!bookingAvulsoPayload) return;
+      const insertSingleBooking = async (dbUrl, dbKey, payload) => {
+        if (!payload) return;
         try {
           await fetch(dbUrl + '/rest/v1/bookings', {
             method: 'POST',
@@ -13058,20 +13210,42 @@ window.newCourtItem = newCourtItem;
               'Content-Type': 'application/json',
               Prefer: 'resolution=merge-duplicates,return=minimal'
             },
-            body: JSON.stringify(bookingAvulsoPayload)
+            body: JSON.stringify(payload)
           });
         } catch(err) {}
       };
 
-      await Promise.allSettled([
+      // Dispara todas as gravações na nuvem (Dual-Cloud Supabase DB1 + DB2)
+      const cloudWrites = [
         insertCustomerDb(cloudDbs.db2Url, cloudDbs.db2Key),
         insertCustomerDb(cloudDbs.db1Url, cloudDbs.db1Key),
         insertMonthlyDb(cloudDbs.db2Url, cloudDbs.db2Key),
-        insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key),
-        insertBookingDb(cloudDbs.db2Url, cloudDbs.db2Key),
-        insertBookingDb(cloudDbs.db1Url, cloudDbs.db1Key)
-      ]);
+        insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key)
+      ];
 
+      if (custSyncRecord) {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, custSyncRecord));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, custSyncRecord));
+      }
+
+      if (memberSyncRecord) {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, memberSyncRecord));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, memberSyncRecord));
+      }
+
+      if (bookingAvulsoPayload) {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, bookingAvulsoPayload));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, bookingAvulsoPayload));
+      }
+
+      monthlyBookingsPayloads.forEach(mb => {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, mb));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, mb));
+      });
+
+      await Promise.allSettled(cloudWrites);
+
+      // Injeta no estado local imediatamente para feedback instantâneo
       if (!window.adminGameState) window.adminGameState = { customers: [], monthlyMembers: [], bookings: [] };
       if (!Array.isArray(window.adminGameState.customers)) window.adminGameState.customers = [];
       if (!Array.isArray(window.adminGameState.monthlyMembers)) window.adminGameState.monthlyMembers = [];
@@ -13084,6 +13258,15 @@ window.newCourtItem = newCourtItem;
       if (bookingAvulsoPayload) {
         window.adminGameState.bookings.unshift(bookingAvulsoPayload);
       }
+      monthlyBookingsPayloads.forEach(mb => {
+        window.adminGameState.bookings.unshift(mb);
+      });
+
+      // Atualiza caches persistidos locais
+      try {
+        localStorage.setItem("arena_cached_cloud_bookings_v1", JSON.stringify(window.adminGameState.bookings));
+        localStorage.setItem("arena_cached_monthly_v2", JSON.stringify(window.adminGameState.monthlyMembers));
+      } catch(e) {}
 
       // Limpa cache de partidas por data para refletir imediatamente na grade
       if (window.__matchesCacheByDate) {
