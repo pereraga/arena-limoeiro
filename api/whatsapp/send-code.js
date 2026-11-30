@@ -41,6 +41,7 @@ export default async function handler(req, res) {
     // 1. Verifica se o número existe no WhatsApp através da Evolution API
     try {
       const checkRes = await fetch(`${EVOLUTION_API_URL}/chat/whatsappNumbers/${EVOLUTION_INSTANCE}`, {
+      signal: AbortSignal.timeout(4500),
         method: 'POST',
         headers: {
           'apikey': EVOLUTION_API_KEY,
@@ -86,6 +87,7 @@ export default async function handler(req, res) {
       `Digite este código de 4 dígitos no site da Arena para confirmar que o WhatsApp é seu e liberar os dados para o agendamento! ⚽`;
 
     const sendRes = await fetch(`${EVOLUTION_API_URL}/message/sendText/${EVOLUTION_INSTANCE}`, {
+      signal: AbortSignal.timeout(4500),
       method: 'POST',
       headers: {
         'apikey': EVOLUTION_API_KEY,

@@ -78,6 +78,7 @@ export default async function handler(req, res) {
     // Consulta a Evolution API da Arena Limoeiro para verificar se existe no WhatsApp
     try {
       const response = await fetch(`${EVOLUTION_API_URL}/chat/whatsappNumbers/${EVOLUTION_INSTANCE}`, {
+      signal: AbortSignal.timeout(4500),
         method: 'POST',
         headers: {
           'apikey': EVOLUTION_API_KEY,

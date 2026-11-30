@@ -29,6 +29,7 @@ export default async function handler(req, res) {
     const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : ('55' + cleanPhone);
 
     const response = await fetch(`${EVOLUTION_API_URL}/message/sendText/${EVOLUTION_INSTANCE}`, {
+      signal: AbortSignal.timeout(4500),
       method: 'POST',
       headers: {
         'apikey': EVOLUTION_API_KEY,

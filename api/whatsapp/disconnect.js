@@ -14,6 +14,7 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(`${EVOLUTION_API_URL}/instance/logout/${EVOLUTION_INSTANCE}`, {
+      signal: AbortSignal.timeout(4500),
       method: 'DELETE',
       headers: { 'apikey': EVOLUTION_API_KEY }
     });
