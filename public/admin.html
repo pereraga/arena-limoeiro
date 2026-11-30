@@ -44,6 +44,128 @@
   </script>
   <script src="/default-data.js"></script>
     <script>
+    // =========================================================================
+    // ARQUITETURA MODULAR & AUDITORIA OPERACIONAL DO SISTEMA ARENA LIMOEIRO
+    // =========================================================================
+    window.ArenaSystem = {
+      // Módulo 1: Gestão de Matrícula e Contratos de Mensalistas
+      Matricula: {
+        async cadastrar(dados) {
+          return window.handleCadastrarNovoCliente ? window.handleCadastrarNovoCliente(dados) : null;
+        },
+        async cancelar(mensalId, nome) {
+          return window.cancelarMensalidadeFixaGeneral ? window.cancelarMensalidadeFixaGeneral({ monthlyId: mensalId, nome }) : null;
+        },
+        renovar(nome, cicloDias) {
+          if (typeof window.salvarStatusMensalidadeCliente === 'function') {
+            const nextD = new Date();
+            nextD.setDate(nextD.getDate() + (parseInt(cicloDias) || 30));
+            const iso = nextD.toISOString().split('T')[0];
+            window.salvarStatusMensalidadeCliente(nome, 'pago', 280, iso, cicloDias);
+          }
+        }
+      },
+
+      // Módulo 2: Reservas de Balcão e Horários Livres
+      Balcao: {
+        abrirModal(quadra, data, inicio) {
+          if (typeof window.openDirectBookingModal === 'function') {
+            window.openDirectBookingModal();
+            if (quadra) {
+              const cSel = document.getElementById('directBookingCourt');
+              if (cSel) cSel.value = quadra;
+            }
+            if (data) {
+              const dIn = document.getElementById('directBookingDate');
+              if (dIn) dIn.value = data;
+            }
+            if (inicio) {
+              const sSel = document.getElementById('directBookingStart');
+              if (sSel) sSel.value = inicio;
+            }
+          }
+        },
+        async salvar(evento) {
+          return window.handleSaveDirectBooking ? window.handleSaveDirectBooking(evento) : null;
+        }
+      },
+
+      // Módulo 3: Espaços e Blindagem de Tarifas
+      Espacos: {
+        editar(courtId) {
+          return window.editCourtItem ? window.editCourtItem(courtId) : null;
+        },
+        obterPrecoBlindado(courtId) {
+          try {
+            const saved = JSON.parse(localStorage.getItem('arena_user_custom_court_prices_v1') || '{}');
+            return saved[courtId] ? saved[courtId].price : null;
+          } catch(e) { return null; }
+        }
+      },
+
+      // Módulo 4: UI e Feedback Visual com Skeleton
+      UI: {
+        exibirSkeletonNoElemento(elementId, tipo = 'card') {
+          const el = document.getElementById(elementId);
+          if (!el) return;
+          if (tipo === 'card') {
+            el.innerHTML = `
+              <div class="skeleton-card space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div class="skeleton-box w-28 h-6"></div>
+                  <div class="skeleton-box w-20 h-6"></div>
+                </div>
+                <div class="skeleton-box w-full h-16"></div>
+              </div>`;
+          } else if (tipo === 'table') {
+            el.innerHTML = `
+              <div class="p-4 space-y-3">
+                <div class="skeleton-box w-full h-10"></div>
+                <div class="skeleton-box w-full h-10"></div>
+                <div class="skeleton-box w-full h-10"></div>
+              </div>`;
+          }
+        },
+        
+        // Bloqueia e adiciona spinner de feedback instantâneo no botão ao clicar
+        travaBotaoFeedback(btnElement, textoProcessando = 'Salvando...') {
+          if (!btnElement) return () => {};
+          const originalHtml = btnElement.innerHTML;
+          const originalDisabled = btnElement.disabled;
+          btnElement.disabled = true;
+          btnElement.classList.add('opacity-75', 'cursor-not-allowed');
+          btnElement.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin inline-block mr-1.5"></span>${textoProcessando}`;
+
+          return function restaurarBotao() {
+            btnElement.disabled = originalDisabled;
+            btnElement.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnElement.innerHTML = originalHtml;
+          };
+        }
+      },
+
+      // Módulo 5: Monitor de Tempo de Resposta e Saúde dos Bancos
+      Performance: {
+        async testarLatenciaBancos() {
+          const cloud = window.ARENA_CLOUD_DBS;
+          if (!cloud) return null;
+          const t1 = Date.now();
+          const r1 = await fetch(cloud.db2Url + '/rest/v1/bookings?select=id&limit=1', {
+            headers: { apikey: cloud.db2Key, Authorization: 'Bearer ' + cloud.db2Key }
+          }).then(r => r.ok).catch(() => false);
+          const lat1 = Date.now() - t1;
+
+          const t2 = Date.now();
+          const r2 = await fetch(cloud.db1Url + '/rest/v1/bookings?select=id&limit=1', {
+            headers: { apikey: cloud.db1Key, Authorization: 'Bearer ' + cloud.db1Key }
+          }).then(r => r.ok).catch(() => false);
+          const lat2 = Date.now() - t2;
+
+          return { db2: { ok: r1, latenciaMs: lat1 }, db1: { ok: r2, latenciaMs: lat2 } };
+        }
+      }
+    };
+
     // Definição Global dos Bancos na Nuvem (Dual-Cloud DB1 e DB2)
     window.ARENA_CLOUD_DBS = {
       db1Url: 'https://brmclyukjfijommbxhks.supabase.co',
@@ -115,6 +237,24 @@
   </script>
 
   <style>
+    /* SKELETON LOADING PROFISSIONAL DA ARENA LIMOEIRO */
+    @keyframes arenaSkeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-box {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: arenaSkeletonShimmer 1.5s infinite ease-in-out;
+      border-radius: 0.75rem;
+    }
+    .skeleton-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.25rem;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
     body { font-family: 'Inter', sans-serif; }
 
     /* PREVENÇÃO TOTAL DE ZOOM INDESEJADO NO MOBILE */
@@ -1625,9 +1765,46 @@
         </div>
 
         <div id="movementMatchesListContainer" class="space-y-4">
-          <div class="flex flex-col items-center justify-center p-10 text-slate-400 gap-2.5 border border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
-            <div class="w-6 h-6 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin"></div>
-            <span class="text-xs font-semibold text-slate-500">Sincronizando partidas em tempo real...</span>
+          <!-- ESQUELETO DE CARREGAMENTO (SKELETON MODEL) EM TEMPO REAL -->
+          <div class="skeleton-card space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="skeleton-box w-20 h-6"></div>
+                <div class="skeleton-box w-32 h-6"></div>
+              </div>
+              <div class="skeleton-box w-24 h-8 rounded-full"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-3 skeleton-box h-24"></div>
+              <div class="sm:col-span-6 space-y-2">
+                <div class="skeleton-box w-3/4 h-6"></div>
+                <div class="skeleton-box w-1/2 h-4"></div>
+                <div class="skeleton-box w-full h-2"></div>
+              </div>
+              <div class="sm:col-span-3 flex justify-end gap-2">
+                <div class="skeleton-box w-24 h-9 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+          <div class="skeleton-card space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="skeleton-box w-20 h-6"></div>
+                <div class="skeleton-box w-28 h-6"></div>
+              </div>
+              <div class="skeleton-box w-20 h-8 rounded-full"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-3 skeleton-box h-24"></div>
+              <div class="sm:col-span-6 space-y-2">
+                <div class="skeleton-box w-2/3 h-6"></div>
+                <div class="skeleton-box w-1/3 h-4"></div>
+                <div class="skeleton-box w-full h-2"></div>
+              </div>
+              <div class="sm:col-span-3 flex justify-end gap-2">
+                <div class="skeleton-box w-24 h-9 rounded-full"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -13859,6 +14036,9 @@ window.newCourtItem = newCourtItem;
   window.handleSaveDirectBooking = async function(e) {
     if (e && e.preventDefault) e.preventDefault();
 
+    const submitBtn = e?.target?.querySelector('button[type="submit"]');
+    const restaurarBtn = window.ArenaSystem?.UI?.travaBotaoFeedback(submitBtn, 'Confirmando Reserva...');
+
     const name = document.getElementById('directBookingName')?.value.trim();
     const phone = document.getElementById('directBookingPhone')?.value.trim();
     const courtId = document.getElementById('directBookingCourt')?.value || 'fut7';
@@ -13871,11 +14051,13 @@ window.newCourtItem = newCourtItem;
     const obs = document.getElementById('directBookingObs')?.value.trim() || 'Reserva Balcão Direta';
 
     if (!name || !phone) {
+      if (typeof restaurarBtn === 'function') restaurarBtn();
       alert('Por favor informe o Nome e Telefone do Titular.');
       return;
     }
 
     if (!start || !end) {
+      if (typeof restaurarBtn === 'function') restaurarBtn();
       alert('Por favor selecione o horário do jogo tocando nos quadrados do calendário.');
       return;
     }
