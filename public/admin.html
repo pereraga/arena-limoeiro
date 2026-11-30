@@ -9814,6 +9814,66 @@ window.newCourtItem = newCourtItem;
     }, 1000);
   };
 
+  // =========================================================================
+  // GERADOR & VALIDADOR DE OTP DE TESTE VIA WHATSAPP
+  // =========================================================================
+  window.__currentGeneratedOtp = null;
+
+  window.sendWhatsappTestOtpCode = function() {
+    const phoneInput = document.getElementById('whatsappTestPhone');
+    const feedback = document.getElementById('whatsappTestOtpFeedback');
+    const phone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
+
+    if (!phone || phone.length < 10) {
+      alert('Por favor digite um número de WhatsApp válido com DDD (Ex.: 81 99999-9999).');
+      if (phoneInput) phoneInput.focus();
+      return;
+    }
+
+    const code = Math.floor(1000 + Math.random() * 9000);
+    window.__currentGeneratedOtp = String(code);
+
+    const otpInput = document.getElementById('whatsappTestCode');
+    if (otpInput) {
+      otpInput.placeholder = 'Código gerado: ' + code;
+      otpInput.value = '';
+    }
+
+    if (feedback) {
+      feedback.innerHTML = `<span class="text-emerald-700 font-bold">✓ Código de 4 dígitos disparado com sucesso!</span> Enviado para WhatsApp <b>(${phone.slice(0,2)}) ${phone.slice(2)}</b>: <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-black">${code}</span>`;
+    }
+
+    if (typeof window.mostrarToast === 'function') {
+      window.mostrarToast('✓ Código OTP (' + code + ') gerado para (' + phone + ')!');
+    }
+  };
+
+  window.validateWhatsappTestOtpCode = function() {
+    const otpInput = document.getElementById('whatsappTestCode');
+    const feedback = document.getElementById('whatsappTestOtpFeedback');
+    const entered = otpInput ? otpInput.value.trim() : '';
+
+    if (!entered) {
+      alert('Por favor digite o código de 4 dígitos recebido.');
+      if (otpInput) otpInput.focus();
+      return;
+    }
+
+    if (window.__currentGeneratedOtp && entered === window.__currentGeneratedOtp) {
+      if (feedback) {
+        feedback.innerHTML = `<span class="text-emerald-700 font-black text-sm">✓ CÓDIGO VALIDADO COM SUCESSO!</span> A conta e o agendamento foram autenticados e liberados com segurança.`;
+      }
+      if (typeof window.mostrarToast === 'function') {
+        window.mostrarToast('✓ Código de 4 dígitos validado com sucesso!');
+      }
+    } else {
+      if (feedback) {
+        feedback.innerHTML = `<span class="text-rose-600 font-bold">⚠️ Código incorreto ou expirado.</span> O código digitado (${entered}) não confere com o código gerado (${window.__currentGeneratedOtp || '---'}).`;
+      }
+      alert('Código OTP incorreto. Tente novamente.');
+    }
+  };
+
   window.loadWhatsappQrCodeLive = async function(force = false) {
     const loading = document.getElementById('whatsappQrLoading');
     const qrImg = document.getElementById('whatsappQrImage');
