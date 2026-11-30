@@ -5432,6 +5432,15 @@ window.newCourtItem = newCourtItem;
           <p class="text-[11px] text-purple-800/75 text-center mt-1.5">
             Marca a mensalidade como em dia/paga, estende o vencimento em 30 dias e sincroniza nos bancos de dados na nuvem.
           </p>
+
+          <!-- Botão para Cancelar Mensalidade / Pelada Fixa -->
+          <div class="pt-2 mt-2 border-t border-purple-200/70 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-purple-900">Encerrar vínculo do mensalista:</span>
+            <button type="button" onclick="window.cancelarMensalidadeClienteModal()" class="px-3.5 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95">
+              <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
+              <span>Cancelar Mensalidade / Pelada Fixa</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -6647,10 +6656,16 @@ window.newCourtItem = newCourtItem;
       </div>
 
       <div class="pt-2 flex items-center justify-between border-t border-slate-100">
-        <button type="button" onclick="printContractTerm()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-          <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
-          <span>Imprimir Termo</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printContractTerm()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
+            <span>Imprimir Termo</span>
+          </button>
+          <button type="button" onclick="window.cancelarContratoFixaModal()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer active:scale-95" title="Cancelar esta mensalidade / contrato fixo permanentemente">
+            <i data-lucide="ban" class="w-4 h-4 text-rose-600"></i>
+            <span>Cancelar Mensalidade / Pelada Fixa</span>
+          </button>
+        </div>
 
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeArenaModal('arenaContractModal')" class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer">
@@ -10540,6 +10555,12 @@ window.newCourtItem = newCourtItem;
                 <i class="fa-solid fa-file-contract text-slate-400"></i> Editar contrato
               </button>
 
+              ${isMensalista ? `
+              <button type="button" onclick="window.cancelarMensalidadeFixaCard('${m.id}', event)" class="w-full sm:w-auto px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 hover:border-purple-300 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer truncate" title="Cancelar este contrato de mensalista e liberar o horário fixo semanal">
+                <i class="fa-solid fa-ban text-purple-600"></i> Cancelar pelada fixa
+              </button>
+              ` : ''}
+
               </div>
 
             <div class="contents sm:flex sm:items-center sm:gap-2">
@@ -12000,6 +12021,198 @@ window.newCourtItem = newCourtItem;
 
     if (typeof window.mostrarToast === 'function') {
       window.mostrarToast('✓ Pagamento de R$ ' + valor.toFixed(2).replace('.', ',') + ' registrado para ' + nome + '! Novo vencimento: ' + nd + '/' + nm + '/' + ny);
+    }
+  };
+
+  // =========================================================================
+  // CANCELAMENTO TOTAL DE MENSALIDADE / PELADA FIXA (LIBERA HORÁRIO E REMOVE CONTRATO)
+  // =========================================================================
+  window.cancelarMensalidadeFixaGeneral = async function({ nome, monthlyId, matchId, origem }) {
+    if (!nome && !monthlyId && !matchId) return;
+
+    let targetNome = (nome || '').trim();
+    let targetMonthlyId = (monthlyId || '').trim();
+
+    // Se tiver matchId, tenta encontrar dados do contrato
+    if (matchId) {
+      const g = (typeof getGame === 'function') ? getGame(matchId) : (window.adminGameState?.bookings || []).find(b => String(b.id) === String(matchId));
+      if (g) {
+        if (!targetNome) targetNome = g.customer_name || g.name || '';
+      }
+      if (String(matchId).startsWith('monthly-')) {
+        if (!targetMonthlyId) targetMonthlyId = String(matchId).replace('monthly-', '');
+      }
+    }
+
+    if (!targetMonthlyId && targetNome) {
+      const mFound = (window.adminGameState?.monthlyMembers || []).find(m => {
+        const rName = (m.responsible_name || '').toLowerCase().trim();
+        const tName = (m.team_name || '').toLowerCase().trim();
+        const sName = targetNome.toLowerCase().trim();
+        return rName === sName || tName === sName;
+      });
+      if (mFound) targetMonthlyId = String(mFound.id);
+    }
+
+    const confirmado = await window.mostrarConfirmacaoArena({
+      titulo: 'Cancelar Mensalidade / Pelada Fixa',
+      mensagem: `Deseja realmente cancelar a mensalidade e a pelada fixa de <strong class="text-slate-900">"${targetNome || 'este cliente'}"</strong>?<br><br><span class="text-xs text-slate-500 font-normal">O contrato recorrente será removido do banco de dados na nuvem e o horário fixo semanal será liberado imediatamente na grade de jogos.</span>`,
+      tipo: 'danger',
+      textoConfirmar: 'Sim, Cancelar Mensalidade',
+      textoCancelar: 'Manter Ativa'
+    });
+    if (!confirmado) return false;
+
+    try {
+      const keyName = (targetNome || '').toLowerCase();
+
+      // 1. Remove de monthly_members na nuvem (Dual-Cloud Supabase DB1 e DB2)
+      const deleteMonthly = async (dbUrl, dbKey) => {
+        try {
+          if (targetMonthlyId) {
+            await fetch(dbUrl + '/rest/v1/monthly_members?id=eq.' + encodeURIComponent(targetMonthlyId), {
+              method: 'DELETE',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
+            });
+          }
+          if (targetNome) {
+            await fetch(dbUrl + '/rest/v1/monthly_members?responsible_name=eq.' + encodeURIComponent(targetNome), {
+              method: 'DELETE',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
+            });
+            await fetch(dbUrl + '/rest/v1/monthly_members?team_name=eq.' + encodeURIComponent(targetNome), {
+              method: 'DELETE',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
+            });
+          }
+
+          // Se tiver monthlyId, envia tombstone para sincronização real-time
+          if (targetMonthlyId) {
+            const tsItem = {
+              id: 'tombstone-member-' + targetMonthlyId,
+              court_id: 'court-beach-1',
+              date: '2026-11-16',
+              start_time: '00:00',
+              end_time: '00:01',
+              time: '00:00 às 00:01',
+              duration: 1,
+              customer_name: 'DELETED_SYNC',
+              customer_phone: '0000000000',
+              total_price: 0,
+              status: 'cancelled',
+              booking_type: 'avulso',
+              payment_method: 'pix',
+              observation: 'TOMBSTONE:::member:::' + JSON.stringify({ deletedId: targetMonthlyId, at: Date.now() })
+            };
+            await fetch(dbUrl + '/rest/v1/bookings', {
+              method: 'POST',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+              body: JSON.stringify(tsItem)
+            });
+          }
+        } catch(e) {
+          console.warn('[ArenaCloud] Erro ao deletar mensalidade:', e);
+        }
+      };
+
+      if (typeof cloudDbs !== 'undefined') {
+        await Promise.allSettled([
+          deleteMonthly(cloudDbs.db2Url, cloudDbs.db2Key),
+          deleteMonthly(cloudDbs.db1Url, cloudDbs.db1Key)
+        ]);
+      }
+
+      // 2. Limpar do estado local em memória
+      if (window.adminGameState) {
+        window.adminGameState.monthlyMembers = (window.adminGameState.monthlyMembers || []).filter(m => {
+          const mResp = (m.responsible_name || '').trim().toLowerCase();
+          const mTeam = (m.team_name || '').trim().toLowerCase();
+          return m.id !== targetMonthlyId && mResp !== keyName && mTeam !== keyName;
+        });
+
+        // Remove também partidas geradas com prefixo monthly- correspondente
+        if (targetMonthlyId) {
+          window.adminGameState.bookings = (window.adminGameState.bookings || []).filter(b => {
+            return String(b.id) !== ('monthly-' + targetMonthlyId) && String(b.id) !== targetMonthlyId;
+          });
+        }
+      }
+
+      // Registra tombstone em memória
+      if (window.ARENA_CLOUD_DBS) {
+        window.__arenaCloudTombstones = window.__arenaCloudTombstones || new Set();
+        if (targetMonthlyId) {
+          window.__arenaCloudTombstones.add(targetMonthlyId);
+          window.__arenaCloudTombstones.add('monthly-' + targetMonthlyId);
+        }
+      }
+
+      // 3. Atualizar status da mensalidade no localStorage
+      try {
+        const savedM = localStorage.getItem('arena_mensalidades_status_v1');
+        if (savedM) {
+          const mapM = JSON.parse(savedM);
+          if (mapM[keyName]) {
+            mapM[keyName].status = 'cancelada';
+            mapM[keyName].canceladoEm = new Date().toISOString();
+            localStorage.setItem('arena_mensalidades_status_v1', JSON.stringify(mapM));
+          }
+        }
+      } catch(e) {}
+
+      // 4. Limpa caches de partidas e re-renderiza as telas
+      if (window.__matchesCacheByDate) window.__matchesCacheByDate.clear();
+      if (typeof window.renderCadastrosClientes === 'function') window.renderCadastrosClientes();
+      if (typeof window.renderMovementMatches === 'function') window.renderMovementMatches();
+      if (typeof window.updateMovementCalendarStrip === 'function') window.updateMovementCalendarStrip();
+      if (typeof window.renderMovementCalendarStrip === 'function') window.renderMovementCalendarStrip();
+      if (typeof window.renderCadastrosBookingsList === 'function') window.renderCadastrosBookingsList();
+
+      if (typeof window.mostrarToast === 'function') {
+        window.mostrarToast('✓ Mensalidade / Pelada Fixa de "' + targetNome + '" cancelada e horário liberado com sucesso!');
+      }
+
+      return true;
+    } catch(err) {
+      console.error('[ArenaCloud] Erro ao cancelar mensalidade fixa:', err);
+      alert('Erro ao cancelar mensalidade. Tente novamente.');
+      return false;
+    }
+  };
+
+  window.cancelarMensalidadeClienteModal = async function() {
+    const nome = document.getElementById('modalGerenciarNome')?.value.trim();
+    const monthlyId = document.getElementById('modalGerenciarMonthlyId')?.value.trim();
+    const success = await window.cancelarMensalidadeFixaGeneral({ nome, monthlyId, origem: 'modalGerenciar' });
+    if (success) {
+      window.fecharModalGerenciarCliente();
+    }
+  };
+
+  window.cancelarMensalidadeFixaCard = async function(id, evt) {
+    if (evt && evt.stopPropagation) evt.stopPropagation();
+    let g = (typeof getGame === 'function') ? getGame(id) : null;
+    if (!g) {
+      g = (window.adminGameState?.bookings || []).find(b => String(b.id) === String(id));
+    }
+    const nome = g ? (g.customer_name || g.name) : '';
+    const rawMonthlyId = String(id).startsWith('monthly-') ? String(id).replace('monthly-', '') : '';
+    await window.cancelarMensalidadeFixaGeneral({ nome, monthlyId: rawMonthlyId, matchId: id, origem: 'card' });
+  };
+
+  window.cancelarContratoFixaModal = async function() {
+    const matchId = document.getElementById('contractMatchId')?.value;
+    const g = (typeof getGame === 'function') ? getGame(matchId) : (window.adminGameState?.bookings || []).find(b => String(b.id) === String(matchId));
+    const nome = g ? (g.customer_name || g.name) : '';
+    const rawMonthlyId = String(matchId).startsWith('monthly-') ? String(matchId).replace('monthly-', '') : '';
+    const success = await window.cancelarMensalidadeFixaGeneral({ nome, monthlyId: rawMonthlyId, matchId, origem: 'modalContract' });
+    if (success) {
+      if (typeof closeArenaModal === 'function') {
+        closeArenaModal('arenaContractModal');
+      } else {
+        const m = document.getElementById('arenaContractModal');
+        if (m) m.style.display = 'none';
+      }
     }
   };
 
