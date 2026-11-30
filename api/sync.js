@@ -265,38 +265,33 @@ async function fetchCloudData(forceFresh = false) {
     return memoryCache;
   }
 
-  // Tenta puxar direto do DB2 como fonte primária
+  // Tenta puxar direto do DB2 como fonte primária com consultas 100% em paralelo (reduz latência drasticamente)
   try {
-    const res = await fetch(`${SUPABASE_DB2_URL}/rest/v1/bookings?select=*&order=date.asc`, {
-      headers: {
-        apikey: SUPABASE_DB2_KEY,
-        Authorization: `Bearer ${SUPABASE_DB2_KEY}`,
-        Accept: 'application/json'
-      },
-      signal: AbortSignal.timeout(5000)
-    });
-    if (res.ok) {
-      const bookings = await res.json();
-      const mRes = await fetch(`${SUPABASE_DB2_URL}/rest/v1/monthly_members?select=*`, {
-        headers: {
-          apikey: SUPABASE_DB2_KEY,
-          Authorization: `Bearer ${SUPABASE_DB2_KEY}`,
-          Accept: 'application/json'
-        },
-        signal: AbortSignal.timeout(5000)
-      });
-      const monthly_members = mRes.ok ? await mRes.json() : [];
+    const headersDB2 = {
+      apikey: SUPABASE_DB2_KEY,
+      Authorization: `Bearer ${SUPABASE_DB2_KEY}`,
+      Accept: 'application/json'
+    };
 
-      // Consulta quadras em DB2 e mescla com dados Gist
-      const cRes = await fetch(`${SUPABASE_DB2_URL}/rest/v1/courts?select=*&order=order_index.asc`, {
-        headers: {
-          apikey: SUPABASE_DB2_KEY,
-          Authorization: `Bearer ${SUPABASE_DB2_KEY}`,
-          Accept: 'application/json'
-        },
-        signal: AbortSignal.timeout(5000)
-      }).catch(() => null);
-      let courts = (cRes && cRes.ok) ? await cRes.json() : [];
+    const pBookings = fetch(`${SUPABASE_DB2_URL}/rest/v1/bookings?select=*&order=date.asc`, {
+      headers: headersDB2,
+      signal: AbortSignal.timeout(3500)
+    }).then(r => r.ok ? r.json() : null).catch(() => null);
+
+    const pMembers = fetch(`${SUPABASE_DB2_URL}/rest/v1/monthly_members?select=*`, {
+      headers: headersDB2,
+      signal: AbortSignal.timeout(3500)
+    }).then(r => r.ok ? r.json() : []).catch(() => []);
+
+    const pCourts = fetch(`${SUPABASE_DB2_URL}/rest/v1/courts?select=*&order=order_index.asc`, {
+      headers: headersDB2,
+      signal: AbortSignal.timeout(3500)
+    }).then(r => r.ok ? r.json() : []).catch(() => []);
+
+    const [bookings, monthly_members, courtsRaw] = await Promise.all([pBookings, pMembers, pCourts]);
+    let courts = Array.isArray(courtsRaw) ? courtsRaw : [];
+
+    if (Array.isArray(bookings)) {
 
       // Enriquece / obtém quadras do Gist se necessário
       try {

@@ -4456,17 +4456,21 @@ if (typeof window !== 'undefined') {
 
 window.pullCourtsFromCloud = async function() {
   try {
-    console.log('[ArenaCloud] Sincronizando quadras com o banco de dados em tempo real...');
-    
-    // Consulta em paralelo o Supabase DB2 e o endpoint redundante /api/sync
-    const pDb2 = fetch(cloudDbs.db2Url + '/rest/v1/courts?select=*&order=order_index.asc', {
-      headers: { apikey: cloudDbs.db2Key, Authorization: 'Bearer ' + cloudDbs.db2Key }
-    }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const nowTs = Date.now();
+    if (window.__lastPullCourtsSuccessTs && (nowTs - window.__lastPullCourtsSuccessTs < 10000)) {
+      return; // Quadras mudam raramente; evita tráfego inútil a cada segundo
+    }
+    window.__lastPullCourtsSuccessTs = nowTs;
 
-    const pSync = fetch('/api/sync')
-      .then(r => r.ok ? r.json() : null).catch(() => null);
+    // Consulta direta e ultrarrápida no Supabase DB2 com timeout ágil
+    const ctrl = new AbortController();
+    const tId = setTimeout(() => ctrl.abort(), 3500);
 
-    const [cloudCourts, syncRes] = await Promise.all([pDb2, pSync]);
+    const cloudCourts = await fetch(cloudDbs.db2Url + '/rest/v1/courts?select=*&order=order_index.asc', {
+      headers: { apikey: cloudDbs.db2Key, Authorization: 'Bearer ' + cloudDbs.db2Key },
+      signal: ctrl.signal
+    }).then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(tId));
+    const syncRes = null;
     const syncCourts = syncRes?.data?.courts;
     const syncMap = new Map();
     if (Array.isArray(syncCourts)) {
@@ -7519,8 +7523,8 @@ window.newCourtItem = newCourtItem;
     // Evita sobreposição de puxadas simultâneas
     if (window.__pullInProgress) return;
     const nowTs = Date.now();
-    if (window.__lastPullSuccessTs && (nowTs - window.__lastPullSuccessTs < 3000)) {
-      return; // Debounce de 3s para evitar requisições redundantes
+    if (window.__lastPullSuccessTs && (nowTs - window.__lastPullSuccessTs < 1500)) {
+      return; // Debounce otimizado de 1.5s para máxima velocidade
     }
     window.__pullInProgress = true;
 
@@ -7535,7 +7539,7 @@ window.newCourtItem = newCourtItem;
     try {
             const fetchFast = async (url, key) => {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9000);
+        const timer = setTimeout(() => ctrl.abort(), 3500);
         try {
           const headers = {
             'Accept': 'application/json',
@@ -15274,14 +15278,14 @@ const cancelGame = window.cancelGame = async function(id, evt) {
         window.checkAndAutoExpireMatches();
       }
 
-      // 3. Sincronização contínua com os bancos de dados na nuvem (partidas e quadras em tempo real)
+      // 3. Sincronização contínua com os bancos de dados na nuvem (partidas e quadras em tempo real otimizado)
       if (typeof window.pullDataFromCloudDatabases === 'function') {
         window.pullDataFromCloudDatabases();
       }
       if (typeof window.pullCourtsFromCloud === 'function') {
         window.pullCourtsFromCloud();
       }
-    }, 4000);
+    }, 2500);
 
     // Sincronização instantânea ao reativar a aba
     document.addEventListener('visibilitychange', () => {
@@ -16008,6 +16012,28 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     if (typeof window.purgeExpiredCloudBookings === 'function') {
       window.purgeExpiredCloudBookings();
     }
+
+    // =========================================================================
+    // KEEP-ALIVE & HEARTBEAT PROATIVO (MANTÉM BANCOS DE DADOS SEMPRE ACORDADOS)
+    // =========================================================================
+    window.arenaDatabaseKeepAlive = function() {
+      try {
+        const pingDb = (url, key) => {
+          fetch(url + '/rest/v1/bookings?select=id&limit=1', {
+            headers: { apikey: key, Authorization: 'Bearer ' + key },
+            cache: 'no-store'
+          }).catch(() => {});
+        };
+        if (window.ARENA_CLOUD_DBS) {
+          pingDb(window.ARENA_CLOUD_DBS.db2Url, window.ARENA_CLOUD_DBS.db2Key);
+          pingDb(window.ARENA_CLOUD_DBS.db1Url, window.ARENA_CLOUD_DBS.db1Key);
+        }
+      } catch(e) {}
+    };
+
+    // Executa heartbeat a cada 3 minutos para evitar cold-start do Supabase
+    setInterval(window.arenaDatabaseKeepAlive, 3 * 60 * 1000);
+    window.arenaDatabaseKeepAlive();
 
     // Sincroniza em segundo plano com os 2 Bancos de Dados na Nuvem (Dual-Cloud)
     if (typeof window.pullDataFromCloudDatabases === 'function') {
