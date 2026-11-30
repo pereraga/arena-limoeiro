@@ -89,6 +89,26 @@
   ],
   "rewrites": [
     {
+      "source": "/api/bookings",
+      "destination": "/api/sync?endpoint=bookings"
+    },
+    {
+      "source": "/api/courts",
+      "destination": "/api/sync?endpoint=courts"
+    },
+    {
+      "source": "/api/schedule",
+      "destination": "/api/sync?endpoint=schedule"
+    },
+    {
+      "source": "/api/monthly-members",
+      "destination": "/api/sync?endpoint=monthly-members"
+    },
+    {
+      "source": "/api/info",
+      "destination": "/api/sync?endpoint=info"
+    },
+    {
       "source": "/",
       "destination": "/index-sistema1.html?v=1794425390464"
     },

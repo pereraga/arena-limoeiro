@@ -385,9 +385,110 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1. GET: Retorna estado atualizado da nuvem
+    // 1. GET: Retorna estado atualizado da nuvem ou dados segmentados por rota/query
     if (req.method === 'GET') {
+      const reqUrl = req.url || '';
+      const urlObj = new URL(reqUrl, 'http://localhost');
+      const pathname = urlObj.pathname.toLowerCase();
+      const endpointType = (urlObj.searchParams.get('endpoint') || urlObj.searchParams.get('type') || '').toLowerCase();
+
+      // Rota: Informações Cadastrais (/api/info)
+      if (pathname.includes('/info') || endpointType === 'info') {
+        const infoPayload = {
+          status: 'online',
+          version: '2.0-cloud',
+          arena: {
+            name: 'Arena Limoeiro',
+            tagline: 'Complexo Poliesportivo e Lazer',
+            address: 'Av. Principal, 1200 - Centro Esportivo - Limoeiro / PE',
+            opening_hours: '06:00 às 23:00 (Segunda a Domingo)',
+            capacity: '6 Quadras Poliesportivas e Society',
+            system: 'Arena Limoeiro Cloud Engine v2.0'
+          },
+          categories: [
+            { id: 'all', name: 'Todos os Espaços' },
+            { id: 'society', name: 'Futebol Society' },
+            { id: 'futsal', name: 'Futsal' },
+            { id: 'sand', name: 'Areia / Futevôlei' },
+            { id: 'tennis', name: 'Beach Tennis' }
+          ],
+          timestamp: new Date().toISOString()
+        };
+        if (res && typeof res.status === 'function') return res.status(200).json(infoPayload);
+        return new Response(JSON.stringify(infoPayload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+
       const data = await fetchCloudData();
+
+      // Rota: Bookings / Reservas (/api/bookings)
+      if (pathname.includes('/bookings') || endpointType === 'bookings') {
+        const bookingsPayload = {
+          success: true,
+          total: (data.bookings || []).length,
+          bookings: data.bookings || [],
+          timestamp: new Date().toISOString()
+        };
+        if (res && typeof res.status === 'function') return res.status(200).json(bookingsPayload);
+        return new Response(JSON.stringify(bookingsPayload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+
+      // Rota: Quadras e Tarifas (/api/courts)
+      if (pathname.includes('/courts') || endpointType === 'courts') {
+        const courtsPayload = {
+          success: true,
+          total: (data.courts || []).length,
+          courts: data.courts || [],
+          timestamp: new Date().toISOString()
+        };
+        if (res && typeof res.status === 'function') return res.status(200).json(courtsPayload);
+        return new Response(JSON.stringify(courtsPayload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+
+      // Rota: Mensalistas Ativos (/api/monthly-members)
+      if (pathname.includes('/monthly-members') || endpointType === 'monthly-members' || endpointType === 'monthly_members') {
+        const membersPayload = {
+          success: true,
+          total: (data.monthly_members || []).length,
+          monthly_members: data.monthly_members || [],
+          timestamp: new Date().toISOString()
+        };
+        if (res && typeof res.status === 'function') return res.status(200).json(membersPayload);
+        return new Response(JSON.stringify(membersPayload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+
+      // Rota: Grade de Horários e Ocupação (/api/schedule)
+      if (pathname.includes('/schedule') || endpointType === 'schedule') {
+        const targetDate = urlObj.searchParams.get('date') || new Date().toISOString().split('T')[0];
+        const dayBookings = (data.bookings || []).filter(b => b.date === targetDate);
+        const occupancy = (data.courts || []).map(c => {
+          const cBookings = dayBookings.filter(b => b.court_id === c.id || b.court_name === c.name);
+          return {
+            court_id: c.id,
+            court_name: c.name,
+            sport: c.sport,
+            total_slots_booked: cBookings.length,
+            bookings: cBookings.map(b => ({
+              id: b.id,
+              time: b.time || (b.start_time + ' às ' + b.end_time),
+              customer_name: b.customer_name,
+              status: b.status,
+              total_price: b.total_price
+            }))
+          };
+        });
+
+        const schedulePayload = {
+          success: true,
+          date: targetDate,
+          total_courts: (data.courts || []).length,
+          occupancy: occupancy,
+          timestamp: new Date().toISOString()
+        };
+        if (res && typeof res.status === 'function') return res.status(200).json(schedulePayload);
+        return new Response(JSON.stringify(schedulePayload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+
+      // Padrão: Retorno Geral Completo (/api/sync)
       const payload = { success: true, data, timestamp: Date.now() };
 
       if (res && typeof res.status === 'function') {
