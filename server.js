@@ -106,6 +106,10 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+app.get('/politica-de-privacidade', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'politica-de-privacidade.html'));
+});
+
 // Bloqueia rota pública /admin para evitar descoberta da URL secreta
 app.get('/admin', (req, res) => {
   if (checkAdminAuth(req)) {
