@@ -1385,7 +1385,7 @@
       
       <!-- Marca e Título -->
       <div class="flex items-center space-x-3 min-w-0">
-        <a href="/adm-sec-x9k7-limoeiro-2026-auth" class="flex items-center space-x-3">
+        <a href="/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808" class="flex items-center space-x-3">
           <img src="/logo.jpg" alt="Arena Limoeiro" class="h-10 sm:h-12 w-auto object-contain rounded-xl bg-black p-1 border border-emerald-500/40 shadow-md">
           <div class="min-w-0">
             <span class="text-[10px] uppercase tracking-widest text-emerald-400 font-extrabold block">SISTEMA DE AGENDAMENTO</span>
@@ -1404,7 +1404,7 @@
           <span class="hidden sm:inline">Compartilhar Link</span>
         </button>
 
-        <a href="/adm-sec-x9k7-limoeiro-2026-auth" title="Atualizar Painel" class="text-emerald-300 hover:text-white p-1 rounded-lg transition-colors cursor-pointer">
+        <a href="/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808" title="Atualizar Painel" class="text-emerald-300 hover:text-white p-1 rounded-lg transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </a>
       </div>
@@ -2941,7 +2941,7 @@
               <i data-lucide="key" class="w-4 h-4 text-emerald-600"></i>
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="password" id="apiKeyDisplay" readonly value="x9k7_limoeiro_sec2026_auth" class="w-full text-xs font-mono font-bold text-slate-800 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none">
+              <input type="password" id="apiKeyDisplay" readonly value="qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4" class="w-full text-xs font-mono font-bold text-slate-800 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none">
               <button type="button" onclick="toggleApiKeyVisibility()" class="p-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition cursor-pointer" title="Ver / Ocultar Chave">
                 <i data-lucide="eye" id="eyeApiKeyIcon" class="w-4 h-4"></i>
               </button>
@@ -3041,7 +3041,7 @@
                 <button type="button" onclick="copyApiSnippet('curlSnippet')" class="hover:text-white transition cursor-pointer" title="Copiar cURL"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
               </div>
               <pre class="text-[11px] font-mono text-emerald-400 overflow-x-auto p-1 leading-snug"><code id="curlSnippet">curl -X GET "https://arenalimoeiro.vercel.app/api/bookings" \
-  -H "Authorization: Bearer x9k7_limoeiro_sec2026_auth"</code></pre>
+  -H "Authorization: Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"</code></pre>
             </div>
 
             <!-- Exemplo JavaScript Fetch -->
@@ -3052,7 +3052,7 @@
               </div>
               <pre class="text-[11px] font-mono text-teal-300 overflow-x-auto p-1 leading-snug"><code id="jsSnippet">const res = await fetch('/api/bookings', {
   headers: {
-    'Authorization': 'Bearer x9k7_limoeiro_sec2026_auth'
+    'Authorization': 'Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4'
   }
 });
 const bookings = await res.json();</code></pre>
@@ -3067,7 +3067,7 @@ const bookings = await res.json();</code></pre>
               <pre class="text-[11px] font-mono text-cyan-300 overflow-x-auto p-1 leading-snug"><code id="pySnippet">import requests
 
 url = "https://arenalimoeiro.vercel.app/api/bookings"
-headers = {"Authorization": "Bearer x9k7_limoeiro_sec2026_auth"}
+headers = {"Authorization": "Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"}
 resp = requests.get(url, headers=headers)
 print(resp.json())</code></pre>
             </div>
@@ -10126,15 +10126,15 @@ window.newCourtItem = newCourtItem;
 
     const curl = document.getElementById('curlSnippet');
     if (curl) {
-      curl.textContent = `curl -X GET "${origin}${endpoint}" \\\n  -H "Authorization: Bearer x9k7_limoeiro_sec2026_auth"`;
+      curl.textContent = `curl -X GET "${origin}${endpoint}" \\\n  -H "Authorization: Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"`;
     }
     const js = document.getElementById('jsSnippet');
     if (js) {
-      js.textContent = `const res = await fetch('${origin}${endpoint}', {\n  headers: { 'Authorization': 'Bearer x9k7_limoeiro_sec2026_auth' }\n});\nconst data = await res.json();\nconsole.log(data);`;
+      js.textContent = `const res = await fetch('${origin}${endpoint}', {\n  headers: { 'Authorization': 'Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4' }\n});\nconst data = await res.json();\nconsole.log(data);`;
     }
     const py = document.getElementById('pySnippet');
     if (py) {
-      py.textContent = `import requests\n\nurl = "${origin}${endpoint}"\nheaders = {"Authorization": "Bearer x9k7_limoeiro_sec2026_auth"}\nresp = requests.get(url, headers=headers)\nprint(resp.json())`;
+      py.textContent = `import requests\n\nurl = "${origin}${endpoint}"\nheaders = {"Authorization": "Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"}\nresp = requests.get(url, headers=headers)\nprint(resp.json())`;
     }
   };
 
@@ -10172,7 +10172,7 @@ window.newCourtItem = newCourtItem;
     try {
       const res = await fetch(endpoint, {
         headers: {
-          'Authorization': 'Bearer x9k7_limoeiro_sec2026_auth',
+          'Authorization': 'Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4',
           'Accept': 'application/json'
         }
       });

@@ -49,9 +49,10 @@ export default function middleware(request) {
     const authHeader = request.headers.get('authorization') || '';
     const cookie = request.headers.get('cookie') || '';
 
+    const expectedToken = process.env.ADMIN_TOKEN || 'qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4';
     const isAuthorized = 
-      adminToken === 'x9k7_limoeiro_sec2026_auth' ||
-      authHeader.includes('x9k7_limoeiro_sec2026_auth') ||
+      adminToken === expectedToken ||
+      authHeader.includes(expectedToken) ||
       cookie.includes('__Secure-arena_session=') ||
       cookie.includes('arena_admin_auth=true');
 

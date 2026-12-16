@@ -106,9 +106,9 @@ function validateCPF(cpf) {
 }
 
 
-// 🔐 URL SECRETA CRIPTOGRAFADA DA ADMINISTRAÇÃO (com siglas, nomes e números)
-const SECRET_ADMIN_PATH = '/adm-sec-x9k7-limoeiro-2026-auth';
-const SECRET_ADMIN_TOKEN = 'x9k7_limoeiro_sec2026_auth';
+// 🔐 URL SECRETA CRIPTOGRAFADA DA ADMINISTRAÇÃO
+const SECRET_ADMIN_PATH = '/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808';
+const SECRET_ADMIN_TOKEN = 'qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4';
 
 function checkIsSecretAdminUrl() {
   try {
@@ -122,11 +122,9 @@ function checkIsSecretAdminUrl() {
       return false;
     }
 
-    // Reconhece a URL secreta criptografada com siglas, nomes e números
-    const isSecret = path.includes('adm-sec-x9k7-limoeiro-2026') || 
-                     path.includes('adm-sec-x9k7') || 
-                     hash.includes('adm-sec-x9k7-limoeiro-2026') || 
-                     hash.includes('adm-sec-x9k7') || 
+    // Reconhece a URL secreta criptografada
+    const isSecret = path.includes('g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808') || 
+                     hash.includes('g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808') || 
                      search.get('adm_token') === SECRET_ADMIN_TOKEN || 
                      search.get('token') === SECRET_ADMIN_TOKEN || 
                      search.get('adm') === SECRET_ADMIN_TOKEN ||
@@ -4752,7 +4750,7 @@ window.openSecretAdminAccess = openSecretAdminAccess;
 window.handleGestaoButtonClick = openSecretAdminAccess;
 
 function copySecretAdminUrl() {
-  const secretUrl = `${window.location.origin || 'https://arenalimoeiro.vercel.app'}/adm-sec-x9k7-limoeiro-2026-auth`;
+  const secretUrl = `${window.location.origin || 'https://arenalimoeiro.vercel.app'}/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(secretUrl).then(() => {
       alert(`✅ Link Secreto de Acesso copiado para a área de transferência!\n\n${secretUrl}\n\nGuarde no seu WhatsApp ou salve nos favoritos do navegador.`);
@@ -11881,7 +11879,7 @@ function renderAdminSubTabContent(tab) {
               </div>
               <p class="text-[11px] text-slate-300">O <code>/admin</code> público foi desativado contra invasores. O acesso agora é exclusivo por este link:</p>
               <div class="bg-black/50 px-2.5 py-1 rounded-lg border border-slate-700 font-mono text-[11px] text-emerald-300 select-all truncate max-w-lg">
-                https://arenalimoeiro.vercel.app/adm-sec-x9k7-limoeiro-2026-auth
+                https://arenalimoeiro.vercel.app/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808
               </div>
             </div>
           </div>

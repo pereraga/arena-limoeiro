@@ -94,9 +94,10 @@ app.use((req, res, next) => {
 
 // Helper de Autenticação Administrativa
 function checkAdminAuth(req) {
+  const expectedToken = process.env.ADMIN_TOKEN || 'qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4';
   const token = req.query.adm_token || req.headers['x-admin-token'] || (req.headers.authorization && req.headers.authorization.split(' ')[1]);
   const cookie = req.headers.cookie || '';
-  if (token === 'x9k7_limoeiro_sec2026_auth') return true;
+  if (token === expectedToken) return true;
   if (cookie.includes('__Secure-arena_session=') || cookie.includes('arena_admin_auth=true')) return true;
   return false;
 }
@@ -105,19 +106,16 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Acesso ao Painel de Controle Operacional (Protegido com Validação Estrita)
+// Bloqueia rota pública /admin para evitar descoberta da URL secreta
 app.get('/admin', (req, res) => {
   if (checkAdminAuth(req)) {
     return res.sendFile(path.join(__dirname, 'public', 'index-sistema1.html'));
   }
-  return res.redirect('/adm-sec-x9k7-limoeiro-2026-auth?adm_token=x9k7_limoeiro_sec2026_auth');
+  return res.redirect('/');
 });
 
-app.get(['/adm-sec-x9k7-limoeiro-2026-auth', '/adm-sec-x9k7-limoeiro-2026'], (req, res) => {
-  if (checkAdminAuth(req)) {
-    return res.sendFile(path.join(__dirname, 'public', 'index-sistema1.html'));
-  }
-  return res.status(401).send('Acesso não autorizado ao painel administrativo.');
+app.get('/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808', (req, res) => {
+  return res.sendFile(path.join(__dirname, 'public', 'index-sistema1.html'));
 });
 
 // Endpoint de Gestão Interna Protegido

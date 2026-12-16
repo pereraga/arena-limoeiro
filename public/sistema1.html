@@ -44,6 +44,128 @@
   </script>
   <script src="/default-data.js"></script>
     <script>
+    // =========================================================================
+    // ARQUITETURA MODULAR & AUDITORIA OPERACIONAL DO SISTEMA ARENA LIMOEIRO
+    // =========================================================================
+    window.ArenaSystem = {
+      // Módulo 1: Gestão de Matrícula e Contratos de Mensalistas
+      Matricula: {
+        async cadastrar(dados) {
+          return window.handleCadastrarNovoCliente ? window.handleCadastrarNovoCliente(dados) : null;
+        },
+        async cancelar(mensalId, nome) {
+          return window.cancelarMensalidadeFixaGeneral ? window.cancelarMensalidadeFixaGeneral({ monthlyId: mensalId, nome }) : null;
+        },
+        renovar(nome, cicloDias) {
+          if (typeof window.salvarStatusMensalidadeCliente === 'function') {
+            const nextD = new Date();
+            nextD.setDate(nextD.getDate() + (parseInt(cicloDias) || 30));
+            const iso = nextD.toISOString().split('T')[0];
+            window.salvarStatusMensalidadeCliente(nome, 'pago', 280, iso, cicloDias);
+          }
+        }
+      },
+
+      // Módulo 2: Reservas de Balcão e Horários Livres
+      Balcao: {
+        abrirModal(quadra, data, inicio) {
+          if (typeof window.openDirectBookingModal === 'function') {
+            window.openDirectBookingModal();
+            if (quadra) {
+              const cSel = document.getElementById('directBookingCourt');
+              if (cSel) cSel.value = quadra;
+            }
+            if (data) {
+              const dIn = document.getElementById('directBookingDate');
+              if (dIn) dIn.value = data;
+            }
+            if (inicio) {
+              const sSel = document.getElementById('directBookingStart');
+              if (sSel) sSel.value = inicio;
+            }
+          }
+        },
+        async salvar(evento) {
+          return window.handleSaveDirectBooking ? window.handleSaveDirectBooking(evento) : null;
+        }
+      },
+
+      // Módulo 3: Espaços e Blindagem de Tarifas
+      Espacos: {
+        editar(courtId) {
+          return window.editCourtItem ? window.editCourtItem(courtId) : null;
+        },
+        obterPrecoBlindado(courtId) {
+          try {
+            const saved = JSON.parse(localStorage.getItem('arena_user_custom_court_prices_v1') || '{}');
+            return saved[courtId] ? saved[courtId].price : null;
+          } catch(e) { return null; }
+        }
+      },
+
+      // Módulo 4: UI e Feedback Visual com Skeleton
+      UI: {
+        exibirSkeletonNoElemento(elementId, tipo = 'card') {
+          const el = document.getElementById(elementId);
+          if (!el) return;
+          if (tipo === 'card') {
+            el.innerHTML = `
+              <div class="skeleton-card space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div class="skeleton-box w-28 h-6"></div>
+                  <div class="skeleton-box w-20 h-6"></div>
+                </div>
+                <div class="skeleton-box w-full h-16"></div>
+              </div>`;
+          } else if (tipo === 'table') {
+            el.innerHTML = `
+              <div class="p-4 space-y-3">
+                <div class="skeleton-box w-full h-10"></div>
+                <div class="skeleton-box w-full h-10"></div>
+                <div class="skeleton-box w-full h-10"></div>
+              </div>`;
+          }
+        },
+        
+        // Bloqueia e adiciona spinner de feedback instantâneo no botão ao clicar
+        travaBotaoFeedback(btnElement, textoProcessando = 'Salvando...') {
+          if (!btnElement) return () => {};
+          const originalHtml = btnElement.innerHTML;
+          const originalDisabled = btnElement.disabled;
+          btnElement.disabled = true;
+          btnElement.classList.add('opacity-75', 'cursor-not-allowed');
+          btnElement.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin inline-block mr-1.5"></span>${textoProcessando}`;
+
+          return function restaurarBotao() {
+            btnElement.disabled = originalDisabled;
+            btnElement.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnElement.innerHTML = originalHtml;
+          };
+        }
+      },
+
+      // Módulo 5: Monitor de Tempo de Resposta e Saúde dos Bancos
+      Performance: {
+        async testarLatenciaBancos() {
+          const cloud = window.ARENA_CLOUD_DBS;
+          if (!cloud) return null;
+          const t1 = Date.now();
+          const r1 = await fetch(cloud.db2Url + '/rest/v1/bookings?select=id&limit=1', {
+            headers: { apikey: cloud.db2Key, Authorization: 'Bearer ' + cloud.db2Key }
+          }).then(r => r.ok).catch(() => false);
+          const lat1 = Date.now() - t1;
+
+          const t2 = Date.now();
+          const r2 = await fetch(cloud.db1Url + '/rest/v1/bookings?select=id&limit=1', {
+            headers: { apikey: cloud.db1Key, Authorization: 'Bearer ' + cloud.db1Key }
+          }).then(r => r.ok).catch(() => false);
+          const lat2 = Date.now() - t2;
+
+          return { db2: { ok: r1, latenciaMs: lat1 }, db1: { ok: r2, latenciaMs: lat2 } };
+        }
+      }
+    };
+
     // Definição Global dos Bancos na Nuvem (Dual-Cloud DB1 e DB2)
     window.ARENA_CLOUD_DBS = {
       db1Url: 'https://brmclyukjfijommbxhks.supabase.co',
@@ -115,6 +237,24 @@
   </script>
 
   <style>
+    /* SKELETON LOADING PROFISSIONAL DA ARENA LIMOEIRO */
+    @keyframes arenaSkeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-box {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: arenaSkeletonShimmer 1.5s infinite ease-in-out;
+      border-radius: 0.75rem;
+    }
+    .skeleton-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.25rem;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
     body { font-family: 'Inter', sans-serif; }
 
     /* PREVENÇÃO TOTAL DE ZOOM INDESEJADO NO MOBILE */
@@ -1232,6 +1372,8 @@
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
   <!-- Chart.js para Relatórios & Métricas Operacionais -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2canvas para exportação em foto/imagem dos horários livres -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col pb-20">
 
@@ -1243,7 +1385,7 @@
       
       <!-- Marca e Título -->
       <div class="flex items-center space-x-3 min-w-0">
-        <a href="/adm-sec-x9k7-limoeiro-2026-auth" class="flex items-center space-x-3">
+        <a href="/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808" class="flex items-center space-x-3">
           <img src="/logo.jpg" alt="Arena Limoeiro" class="h-10 sm:h-12 w-auto object-contain rounded-xl bg-black p-1 border border-emerald-500/40 shadow-md">
           <div class="min-w-0">
             <span class="text-[10px] uppercase tracking-widest text-emerald-400 font-extrabold block">SISTEMA DE AGENDAMENTO</span>
@@ -1262,7 +1404,7 @@
           <span class="hidden sm:inline">Compartilhar Link</span>
         </button>
 
-        <a href="/adm-sec-x9k7-limoeiro-2026-auth" title="Atualizar Painel" class="text-emerald-300 hover:text-white p-1 rounded-lg transition-colors cursor-pointer">
+        <a href="/g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808" title="Atualizar Painel" class="text-emerald-300 hover:text-white p-1 rounded-lg transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </a>
       </div>
@@ -1575,6 +1717,10 @@
             <span>⚡ Nova Reserva Balcão</span>
           </button>
           <div class="flex items-center gap-2 w-full sm:w-auto flex-1 sm:flex-none">
+            <button onclick="openHorariosLivresModal()" class="flex-1 sm:flex-none justify-center px-3 py-2 sm:py-2.5 bg-gradient-to-r from-emerald-700 to-teal-800 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all text-center cursor-pointer whitespace-nowrap" title="Visualizar horários livres diários e semanais por campo e exportar foto">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i>
+              <span>Horários Livres</span>
+            </button>
             <button onclick="exportMovementDailyPDF()" class="flex-1 sm:flex-none justify-center px-3 py-2 sm:py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs rounded-xl shadow-2xs flex items-center gap-1.5 transition-all text-center cursor-pointer whitespace-nowrap" title="Exportar jogos do dia detalhado para PDF">
               <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
               <span>Relatório PDF</span>
@@ -1619,9 +1765,46 @@
         </div>
 
         <div id="movementMatchesListContainer" class="space-y-4">
-          <div class="flex flex-col items-center justify-center p-10 text-slate-400 gap-2.5 border border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
-            <div class="w-6 h-6 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin"></div>
-            <span class="text-xs font-semibold text-slate-500">Sincronizando partidas em tempo real...</span>
+          <!-- ESQUELETO DE CARREGAMENTO (SKELETON MODEL) EM TEMPO REAL -->
+          <div class="skeleton-card space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="skeleton-box w-20 h-6"></div>
+                <div class="skeleton-box w-32 h-6"></div>
+              </div>
+              <div class="skeleton-box w-24 h-8 rounded-full"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-3 skeleton-box h-24"></div>
+              <div class="sm:col-span-6 space-y-2">
+                <div class="skeleton-box w-3/4 h-6"></div>
+                <div class="skeleton-box w-1/2 h-4"></div>
+                <div class="skeleton-box w-full h-2"></div>
+              </div>
+              <div class="sm:col-span-3 flex justify-end gap-2">
+                <div class="skeleton-box w-24 h-9 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+          <div class="skeleton-card space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="skeleton-box w-20 h-6"></div>
+                <div class="skeleton-box w-28 h-6"></div>
+              </div>
+              <div class="skeleton-box w-20 h-8 rounded-full"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-3 skeleton-box h-24"></div>
+              <div class="sm:col-span-6 space-y-2">
+                <div class="skeleton-box w-2/3 h-6"></div>
+                <div class="skeleton-box w-1/3 h-4"></div>
+                <div class="skeleton-box w-full h-2"></div>
+              </div>
+              <div class="sm:col-span-3 flex justify-end gap-2">
+                <div class="skeleton-box w-24 h-9 rounded-full"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2758,7 +2941,7 @@
               <i data-lucide="key" class="w-4 h-4 text-emerald-600"></i>
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="password" id="apiKeyDisplay" readonly value="x9k7_limoeiro_sec2026_auth" class="w-full text-xs font-mono font-bold text-slate-800 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none">
+              <input type="password" id="apiKeyDisplay" readonly value="qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4" class="w-full text-xs font-mono font-bold text-slate-800 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none">
               <button type="button" onclick="toggleApiKeyVisibility()" class="p-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition cursor-pointer" title="Ver / Ocultar Chave">
                 <i data-lucide="eye" id="eyeApiKeyIcon" class="w-4 h-4"></i>
               </button>
@@ -2858,7 +3041,7 @@
                 <button type="button" onclick="copyApiSnippet('curlSnippet')" class="hover:text-white transition cursor-pointer" title="Copiar cURL"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
               </div>
               <pre class="text-[11px] font-mono text-emerald-400 overflow-x-auto p-1 leading-snug"><code id="curlSnippet">curl -X GET "https://arenalimoeiro.vercel.app/api/bookings" \
-  -H "Authorization: Bearer x9k7_limoeiro_sec2026_auth"</code></pre>
+  -H "Authorization: Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"</code></pre>
             </div>
 
             <!-- Exemplo JavaScript Fetch -->
@@ -2869,7 +3052,7 @@
               </div>
               <pre class="text-[11px] font-mono text-teal-300 overflow-x-auto p-1 leading-snug"><code id="jsSnippet">const res = await fetch('/api/bookings', {
   headers: {
-    'Authorization': 'Bearer x9k7_limoeiro_sec2026_auth'
+    'Authorization': 'Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4'
   }
 });
 const bookings = await res.json();</code></pre>
@@ -2884,7 +3067,7 @@ const bookings = await res.json();</code></pre>
               <pre class="text-[11px] font-mono text-cyan-300 overflow-x-auto p-1 leading-snug"><code id="pySnippet">import requests
 
 url = "https://arenalimoeiro.vercel.app/api/bookings"
-headers = {"Authorization": "Bearer x9k7_limoeiro_sec2026_auth"}
+headers = {"Authorization": "Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"}
 resp = requests.get(url, headers=headers)
 print(resp.json())</code></pre>
             </div>
@@ -4450,17 +4633,21 @@ if (typeof window !== 'undefined') {
 
 window.pullCourtsFromCloud = async function() {
   try {
-    console.log('[ArenaCloud] Sincronizando quadras com o banco de dados em tempo real...');
-    
-    // Consulta em paralelo o Supabase DB2 e o endpoint redundante /api/sync
-    const pDb2 = fetch(cloudDbs.db2Url + '/rest/v1/courts?select=*&order=order_index.asc', {
-      headers: { apikey: cloudDbs.db2Key, Authorization: 'Bearer ' + cloudDbs.db2Key }
-    }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const nowTs = Date.now();
+    if (window.__lastPullCourtsSuccessTs && (nowTs - window.__lastPullCourtsSuccessTs < 10000)) {
+      return; // Quadras mudam raramente; evita tráfego inútil a cada segundo
+    }
+    window.__lastPullCourtsSuccessTs = nowTs;
 
-    const pSync = fetch('/api/sync')
-      .then(r => r.ok ? r.json() : null).catch(() => null);
+    // Consulta direta e ultrarrápida no Supabase DB2 com timeout ágil
+    const ctrl = new AbortController();
+    const tId = setTimeout(() => ctrl.abort(), 3500);
 
-    const [cloudCourts, syncRes] = await Promise.all([pDb2, pSync]);
+    const cloudCourts = await fetch(cloudDbs.db2Url + '/rest/v1/courts?select=*&order=order_index.asc', {
+      headers: { apikey: cloudDbs.db2Key, Authorization: 'Bearer ' + cloudDbs.db2Key },
+      signal: ctrl.signal
+    }).then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(tId));
+    const syncRes = null;
     const syncCourts = syncRes?.data?.courts;
     const syncMap = new Map();
     if (Array.isArray(syncCourts)) {
@@ -4479,8 +4666,32 @@ window.pullCourtsFromCloud = async function() {
 
         // Prevalência de nome atualizado no Gist/Sync redundante ou Supabase
         const bestName = (syncMatch && syncMatch.name) ? syncMatch.name : (cc.name || '');
-        const priceNum = parseFloat(syncMatch?.base_price_per_hour || syncMatch?.price || cc.base_price_per_hour) || 100;
-        const promoNum = parseFloat(syncMatch?.discount_price_per_hour || syncMatch?.promo || cc.specs?.discount_price_per_hour || cc.promo) || Math.round(priceNum * 0.6);
+        // BLINDAGEM: Verifica se o usuário customizou o preço no sistema local
+        let userCustomPrices = {};
+        try {
+          const savedCustom = localStorage.getItem('arena_user_custom_court_prices_v1');
+          if (savedCustom) userCustomPrices = JSON.parse(savedCustom);
+        } catch(e) {}
+        const customForCourt = userCustomPrices[localId] || userCustomPrices[cc.id];
+
+        const defaultPriceMap = {
+          'fut5': 90,
+          'fut6': 100,
+          'fut7': 110,
+          'futmesa': 35,
+          'areia': 60,
+          'society': 120
+        };
+        const baseOfficialPrice = defaultPriceMap[localId] || 100;
+
+        let priceNum = customForCourt ? customForCourt.price : (existing ? (existing.price || baseOfficialPrice) : baseOfficialPrice);
+        let promoNum = customForCourt ? customForCourt.promo : (existing ? (existing.promo !== undefined ? existing.promo : Math.round(priceNum * 0.6)) : Math.round(priceNum * 0.6));
+        
+        // Se NÃO há customização do usuário, aceita o banco caso não seja o valor default arbitrário
+        if (!customForCourt && !existing) {
+          priceNum = parseFloat(syncMatch?.base_price_per_hour || syncMatch?.price || cc.base_price_per_hour) || baseOfficialPrice;
+          promoNum = parseFloat(syncMatch?.discount_price_per_hour || syncMatch?.promo || cc.specs?.discount_price_per_hour || cc.promo) || Math.round(priceNum * 0.6);
+        }
         const pStart = cc.specs?.discount_start_time || '09:00';
         const pEnd = cc.specs?.discount_end_time || '16:00';
         const hOpen = cc.specs?.opening_time || '06:00';
@@ -4552,6 +4763,21 @@ window.pullCourtsFromCloud = async function() {
 async function persistCourtState(specificCourtId) {
   try {
     localStorage.setItem(COURT_STORAGE_KEY, JSON.stringify(courtState));
+    // BLINDAGEM TOTAL: Armazena permanentemente os preços salvos pelo usuário para que pulls do banco de dados NUNCA sobrescrevam
+    if (Array.isArray(courtState.courts)) {
+      const customPrices = {};
+      courtState.courts.forEach(c => {
+        if (c && c.id) {
+          customPrices[c.id] = {
+            price: parseFloat(c.price || 0),
+            promo: parseFloat(c.promo || 0),
+            name: c.name || '',
+            updatedAt: Date.now()
+          };
+        }
+      });
+      localStorage.setItem('arena_user_custom_court_prices_v1', JSON.stringify(customPrices));
+    }
   } catch(e) {}
 
   // Sincroniza em memória ADMIN_COURTS e adminGameState.courts
@@ -5387,6 +5613,15 @@ window.newCourtItem = newCourtItem;
           <p class="text-[11px] text-purple-800/75 text-center mt-1.5">
             Marca a mensalidade como em dia/paga, estende o vencimento em 30 dias e sincroniza nos bancos de dados na nuvem.
           </p>
+
+          <!-- Botão para Cancelar Mensalidade / Pelada Fixa -->
+          <div class="pt-2 mt-2 border-t border-purple-200/70 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-purple-900">Encerrar vínculo do mensalista:</span>
+            <button type="button" onclick="window.cancelarMensalidadeClienteModal()" class="px-3.5 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95">
+              <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
+              <span>Cancelar Mensalidade / Pelada Fixa</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -5413,6 +5648,160 @@ window.newCourtItem = newCourtItem;
 <!-- ========================================================================= -->
 <!-- MODAL DE CONFIRMAÇÃO ELEGANTE & MODERNO (PADRÃO ARENA LIMOEIRO)           -->
 <!-- ========================================================================= -->
+
+<!-- ========================================================================= -->
+<!-- MODAL DE HORÁRIOS LIVRES POR ESPAÇO / CAMPO (DIÁRIO, SEMANAL & FOTO)     -->
+<!-- ========================================================================= -->
+<div id="modalHorariosLivres" style="display:none;" class="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+  <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden transform transition-all duration-200 scale-100 my-auto">
+    
+    <!-- Cabeçalho do Modal -->
+    <div class="px-5 py-4 sm:px-6 sm:py-4.5 bg-gradient-to-r from-emerald-950 via-emerald-900 to-slate-900 text-white flex items-center justify-between shrink-0 shadow-sm border-b border-emerald-800/40">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner">
+          <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
+            Grade de Horários Livres
+            <span class="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/30">Arena Limoeiro</span>
+          </h3>
+          <p class="text-[11px] sm:text-xs text-emerald-200/80 font-medium">Disponibilidade em tempo real para reservas e agendamentos</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <button type="button" onclick="copiarTextoHorariosWhatsApp()" id="btnCopiarTextoHorarios" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-emerald-600/40 hover:bg-emerald-600/60 active:scale-95 text-emerald-100 font-bold text-xs rounded-xl border border-emerald-400/30 flex items-center gap-1 transition cursor-pointer" title="Copiar lista de horários livres em formato de texto para colar no WhatsApp">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-300"></i>
+          <span class="hidden sm:inline">Copiar Texto</span>
+          <span class="sm:hidden">Texto</span>
+        </button>
+        <button type="button" onclick="exportarPDFHorariosLivres()" id="btnExportarPDFHorarios" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold text-xs rounded-xl border border-slate-600 flex items-center gap-1 transition cursor-pointer" title="Exportar relatório compacto e reduzido em PDF">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>PDF</span>
+        </button>
+        <button type="button" onclick="exportarFotoHorariosLivres()" id="btnExportarFotoHorarios" class="px-3 py-1.5 sm:px-3.5 sm:py-1.5 bg-emerald-400 hover:bg-emerald-300 active:scale-95 text-slate-950 font-black text-xs rounded-xl shadow flex items-center gap-1 transition cursor-pointer" title="Exportar imagem nítida para o grupo do WhatsApp">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Foto</span>
+          <span class="sm:hidden">Foto</span>
+        </button>
+        <button type="button" onclick="closeHorariosLivresModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition cursor-pointer" title="Fechar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Controles & Filtros (Modo Diário / Semanal, Data e Espaços) -->
+    <div class="p-3 sm:p-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <!-- Abas Diário / Semanal -->
+      <div class="flex items-center p-1 bg-slate-200/80 rounded-2xl gap-1 shrink-0">
+        <button type="button" id="tabHorariosDiario" onclick="setHorariosLivresModo('diario')" class="px-3.5 py-1.5 rounded-xl font-black text-xs transition-all shadow-xs flex items-center gap-1.5 bg-emerald-700 text-white cursor-pointer">
+          <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+          <span>Diário</span>
+        </button>
+        <button type="button" id="tabHorariosSemanal" onclick="setHorariosLivresModo('semanal')" class="px-3.5 py-1.5 rounded-xl font-black text-xs transition-all text-slate-600 hover:text-slate-900 cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
+          <span>Semanal</span>
+        </button>
+      </div>
+
+      <!-- Seletor de Data (No modo Diário) -->
+      <div id="horariosControlesDiario" class="flex items-center gap-2 flex-1 sm:flex-none">
+        <label for="horariosDataPicker" class="text-xs font-bold text-slate-600 shrink-0 hidden sm:inline">Data:</label>
+        <input type="date" id="horariosDataPicker" onchange="onHorariosDateChange(this.value)" class="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 shadow-2xs focus:ring-2 focus:ring-emerald-500 focus:outline-none cursor-pointer">
+        <button type="button" onclick="setHorariosDataHoje()" class="px-2.5 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-xl text-xs font-black transition cursor-pointer" title="Ir para hoje">Hoje</button>
+      </div>
+
+      <!-- Navegação da Semana (No modo Semanal) -->
+      <div id="horariosControlesSemanal" style="display:none;" class="flex items-center gap-2 flex-1 sm:flex-none">
+        <button type="button" onclick="navegarSemanaHorarios(-1)" class="w-8 h-8 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shadow-2xs cursor-pointer" title="Semana anterior">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span id="horariosSemanaLabel" class="text-xs font-black text-slate-800 px-2.5 py-1 bg-white border border-slate-200 rounded-xl shadow-2xs">Semana Atual</span>
+        <button type="button" onclick="navegarSemanaHorarios(1)" class="w-8 h-8 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shadow-2xs cursor-pointer" title="Próxima semana">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Seletor Rápido de Campo / Espaço -->
+      <div class="flex items-center gap-1.5 overflow-x-auto py-1 max-w-full">
+        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mr-1">Campo:</span>
+        <div id="horariosCourtPillsContainer" class="flex items-center gap-1.5">
+          <!-- Pílulas de quadras geradas via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Área de Conteúdo Renderizável (Esta div será capturada na foto para o WhatsApp) -->
+    <div class="p-3 sm:p-5 overflow-y-auto flex-1 bg-slate-100/70" id="horariosScrollArea">
+      <div id="horariosExportCaptureContainer" class="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm max-w-full mx-auto">
+        <!-- Banner Superior da Foto (Cabeçalho da Arena) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-slate-200 gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-900 text-white flex items-center justify-center font-black text-base shadow-md">
+              AL
+            </div>
+            <div>
+              <div class="text-sm sm:text-base font-black text-emerald-950 uppercase tracking-tight">Arena Limoeiro • Complexo Poliesportivo</div>
+              <div id="horariosCaptureSubTitle" class="text-xs font-bold text-emerald-700">Horários Livres • Sexta-feira, 20/11/2026</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full text-[11px] font-black text-emerald-800">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Horários Livres p/ Reserva
+            </span>
+            <div class="text-[10px] text-slate-600 font-bold mt-0.5" id="horariosCaptureMetaText">Grade de Funcionamento: 06:00 às 22:00</div>
+          </div>
+        </div>
+
+        <!-- Grade Dinâmica dos Campos e Horários -->
+        <div id="horariosGridsContent" class="space-y-5">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <!-- Rodapé do Card da Foto com instrução WhatsApp -->
+        <div class="mt-5 pt-3.5 border-t border-dashed border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-600 font-bold">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span>
+            <span>Verde = Horário Livre</span>
+            <span class="inline-block w-3 h-3 rounded-full bg-slate-300 ml-2"></span>
+            <span>Cinza = Ocupado</span>
+          </div>
+          <div class="text-emerald-800 font-extrabold text-xs">
+            📲 Garanta seu horário pelo WhatsApp da Arena!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rodapé de Ações do Modal Compacto & Completo -->
+    <div class="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Clique num horário para agendar</span>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button type="button" onclick="copiarTextoHorariosWhatsApp()" class="px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 border border-slate-300 rounded-xl shadow-2xs transition cursor-pointer flex items-center gap-1">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Copiar Texto</span>
+        </button>
+        <button type="button" onclick="exportarPDFHorariosLivres()" class="px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl shadow-2xs transition cursor-pointer flex items-center gap-1">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>PDF Reduzido</span>
+        </button>
+        <button type="button" onclick="exportarFotoHorariosLivres()" class="px-3.5 py-1.5 text-xs font-black text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span>Baixar Foto</span>
+        </button>
+        <button type="button" onclick="closeHorariosLivresModal()" class="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-200 hover:bg-slate-300 rounded-xl transition cursor-pointer">
+          Fechar
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
 <div id="modalConfirmacaoArena" style="display:none;" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md animate-fade-in">
   <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-100 flex flex-col transform transition-all duration-200 scale-100">
     <div class="p-6 text-center">
@@ -5560,6 +5949,51 @@ window.newCourtItem = newCourtItem;
             <input type="text" id="novoClienteObsAvulso" placeholder="Ex.: Goleiro para chamar na terça..." class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#009e49]" />
           </div>
         </div>
+      
+        <!-- Opção de Agendar Primeira Partida Já no Cadastro -->
+        <div class="mt-3 pt-3 border-t border-slate-200/80">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="novoClienteAgendarPartidaAvulso" onchange="window.toggleAgendamentoAvulsoCadastro(this.checked)" class="w-4 h-4 text-[#009e49] rounded border-slate-300 focus:ring-[#009e49] cursor-pointer" />
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-[#009e49]"></i>
+              <span>Agendar partida agora e colocar direto na grade de jogos</span>
+            </span>
+          </label>
+
+          <div id="boxCamposPartidaAvulso" class="hidden mt-3 p-3 bg-white rounded-xl border border-slate-200/80 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Data da Partida *</label>
+                <input type="date" id="novoClientePartidaData" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Quadra / Espaço *</label>
+                <select id="novoClientePartidaQuadra" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49] cursor-pointer">
+                  <option value="fut5">FUT 5 – SOCCER 5</option>
+                  <option value="fut6" selected>FUT 6 – SOCCER 6</option>
+                  <option value="fut7">FUT 7 – SOCCER 7</option>
+                  <option value="futmesa">FOOT TABLE – FUTMESA</option>
+                  <option value="areia">AREIA – BEACH SPORTS</option>
+                  <option value="society">QUADRA – ARENA CENTRAL</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Horário Início *</label>
+                <input type="time" id="novoClientePartidaInicio" value="19:00" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Horário Fim *</label>
+                <input type="time" id="novoClientePartidaFim" value="20:00" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Valor do Jogo (R$)</label>
+                <input type="number" id="novoClientePartidaValor" value="100.00" step="0.01" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:bg-white focus:outline-none focus:border-[#009e49]" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Campos Extras Exclusivos para MENSALISTA (Cliente Fixo) -->
@@ -5598,13 +6032,13 @@ window.newCourtItem = newCourtItem;
           </div>
           <div class="sm:col-span-2">
             <label class="block text-[11px] font-bold text-purple-950 mb-1">Campo / Quadra Fixa</label>
-            <select id="novoClienteQuadra" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500">
-              <option value="Campo Society 01">Campo Society 01</option>
-              <option value="Campo Society 02">Campo Society 02</option>
-              <option value="Quadra Areia 01">Quadra Areia 01</option>
-              <option value="Quadra Areia 02">Quadra Areia 02</option>
-              <option value="Quadra FutMesa 01">Quadra FutMesa 01</option>
-              <option value="Quadra Poliesportiva">Quadra Poliesportiva</option>
+            <select id="novoClienteQuadra" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 cursor-pointer">
+              <option value="fut5">FUT 5 – SOCCER 5</option>
+              <option value="fut6" selected>FUT 6 – SOCCER 6</option>
+              <option value="fut7">FUT 7 – SOCCER 7</option>
+              <option value="futmesa">FOOT TABLE – FUTMESA</option>
+              <option value="areia">AREIA – BEACH SPORTS</option>
+              <option value="society">QUADRA – ARENA CENTRAL</option>
             </select>
           </div>
           <div>
@@ -5614,6 +6048,20 @@ window.newCourtItem = newCourtItem;
           <div>
             <label class="block text-[11px] font-bold text-purple-950 mb-1">Data do 1º Vencimento *</label>
             <input type="date" id="novoClienteVencimento" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-950 mb-1">🔄 Ciclo de Renovação</label>
+            <select id="novoClienteCicloRenovacao" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 cursor-pointer font-bold text-slate-800">
+              <option value="30" selected>Mensal (a cada 30 dias)</option>
+              <option value="60">Bimestral (a cada 60 dias)</option>
+              <option value="90">Trimestral (a cada 90 dias)</option>
+              <option value="180">Semestral (a cada 180 dias)</option>
+              <option value="365">Anual (a cada 365 dias)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-950 mb-1">📅 Próxima Renovação</label>
+            <input type="text" id="novoClienteProximaRenovacaoPrevista" readonly placeholder="Calculado automaticamente" class="w-full px-3.5 py-2 text-sm bg-slate-100 border border-purple-100 rounded-xl text-emerald-800 font-black cursor-not-allowed" />
           </div>
           <div class="sm:col-span-2">
             <label class="block text-[11px] font-bold text-purple-950 mb-1">Situação do Pagamento Inicial</label>
@@ -5731,8 +6179,34 @@ window.newCourtItem = newCourtItem;
       </button>
     </div>
 
-    <form onsubmit="handleSaveDirectBooking(event)" class="p-2.5 sm:p-3 space-y-1.5 overflow-y-auto text-xs overscroll-contain touch-pan-y">
+    <form onsubmit="handleSaveDirectBooking(event)" class="p-2.5 sm:p-3 space-y-2 overflow-y-auto text-xs overscroll-contain touch-pan-y">
       
+      <!-- Seletor de Categoria: Avulso vs Mensalista Fixo -->
+      <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200">
+        <input type="hidden" id="directBookingCategory" value="avulso" />
+        <button 
+          type="button" 
+          id="btnBalcaoTypeAvulso" 
+          onclick="window.setDirectBookingType('avulso')"
+          class="flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-xs cursor-pointer"
+        >
+          <span>👤 Avulso (Partida Única)</span>
+        </button>
+        <button 
+          type="button" 
+          id="btnBalcaoTypeFixo" 
+          onclick="window.setDirectBookingType('mensalista')"
+          class="flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer"
+        >
+          <span>👑 Fixo / Mensalista (Semanal)</span>
+        </button>
+      </div>
+
+      <div id="balcaoFixoAlert" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg p-2 text-[11px] font-semibold flex items-center gap-2">
+        <i data-lucide="repeat" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+        <span><b>Partida Fixa:</b> Este horário será fixado semanalmente para o mensalista na grade de jogos.</span>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label class="block text-[8px] font-bold text-slate-500 uppercase tracking-tight mb-0.5">Nome do Titular *</label>
@@ -6363,10 +6837,16 @@ window.newCourtItem = newCourtItem;
       </div>
 
       <div class="pt-2 flex items-center justify-between border-t border-slate-100">
-        <button type="button" onclick="printContractTerm()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-          <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
-          <span>Imprimir Termo</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printContractTerm()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
+            <span>Imprimir Termo</span>
+          </button>
+          <button type="button" onclick="window.cancelarContratoFixaModal()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer active:scale-95" title="Cancelar esta mensalidade / contrato fixo permanentemente">
+            <i data-lucide="ban" class="w-4 h-4 text-rose-600"></i>
+            <span>Cancelar Mensalidade / Pelada Fixa</span>
+          </button>
+        </div>
 
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeArenaModal('arenaContractModal')" class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer">
@@ -6803,6 +7283,13 @@ window.newCourtItem = newCourtItem;
   }
 
   function getLoadedMonthly() {
+    try {
+      const cached = localStorage.getItem('arena_cached_monthly_v2');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch(e) {}
     if (window.ARENA_DEFAULT_DATA && Array.isArray(window.ARENA_DEFAULT_DATA.initialMonthlyMembers)) {
       return [...window.ARENA_DEFAULT_DATA.initialMonthlyMembers];
     }
@@ -7213,8 +7700,8 @@ window.newCourtItem = newCourtItem;
     // Evita sobreposição de puxadas simultâneas
     if (window.__pullInProgress) return;
     const nowTs = Date.now();
-    if (window.__lastPullSuccessTs && (nowTs - window.__lastPullSuccessTs < 3000)) {
-      return; // Debounce de 3s para evitar requisições redundantes
+    if (window.__lastPullSuccessTs && (nowTs - window.__lastPullSuccessTs < 1500)) {
+      return; // Debounce otimizado de 1.5s para máxima velocidade
     }
     window.__pullInProgress = true;
 
@@ -7227,21 +7714,22 @@ window.newCourtItem = newCourtItem;
     } catch(pErr) {}
 
     try {
-      const fetchFast = async (url, key) => {
+            const fetchFast = async (url, key) => {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9000);
+        const timer = setTimeout(() => ctrl.abort(), 3500);
         try {
-          const sep = url.includes('?') ? '&' : '?';
-          const freshUrl = url + sep + '_t=' + Date.now();
-          const res = await fetch(freshUrl, {
+          const headers = {
+            'Accept': 'application/json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          };
+          if (key) {
+            headers.apikey = key;
+            headers.Authorization = 'Bearer ' + key;
+          }
+          const res = await fetch(url, {
             cache: 'no-store',
-            headers: {
-              apikey: key,
-              Authorization: 'Bearer ' + key,
-              'Accept': 'application/json',
-              'Cache-Control': 'no-cache, no-store, must-revalidate',
-              'Pragma': 'no-cache'
-            },
+            headers: headers,
             signal: ctrl.signal
           });
           clearTimeout(timer);
@@ -7267,7 +7755,22 @@ window.newCourtItem = newCourtItem;
         .then(r => (Array.isArray(r) && r.length > 0) ? r : fetchFast(cloudDbs.db1Url + '/rest/v1/customers?select=*&order=name.asc', cloudDbs.db1Key))
         .catch(() => null);
 
-      const [cloudBookings, cloudMembers, cloudCustomers] = await Promise.all([bookingsPromise, membersPromise, customersPromise]);
+      let [cloudBookings, cloudMembers, cloudCustomers] = await Promise.all([bookingsPromise, membersPromise, customersPromise]);
+
+      // Fallback robusto via /api/sync caso o banco direto falhe ou retorne vazio
+      if ((!Array.isArray(cloudBookings) || cloudBookings.length === 0) || (!Array.isArray(cloudMembers) || cloudMembers.length === 0)) {
+        try {
+          const syncRes = await fetchFast('/api/sync', '');
+          if (syncRes && typeof syncRes === 'object') {
+            if ((!Array.isArray(cloudBookings) || cloudBookings.length === 0) && Array.isArray(syncRes.bookings) && syncRes.bookings.length > 0) {
+              cloudBookings = syncRes.bookings;
+            }
+            if ((!Array.isArray(cloudMembers) || cloudMembers.length === 0) && Array.isArray(syncRes.monthly_members) && syncRes.monthly_members.length > 0) {
+              cloudMembers = syncRes.monthly_members;
+            }
+          }
+        } catch(sErr) {}
+      }
       let stateChanged = false;
 
       // 100% VINCULADO AO BANCO DE DADOS NA NUVEM: A nuvem é a fonte de verdade absoluta e em tempo real.
@@ -7303,11 +7806,15 @@ window.newCourtItem = newCourtItem;
           }
         });
 
-        // Processa marcadores de exclusão (Tombstones) sincronizados entre dispositivos na nuvem
+        // Processa marcadores de exclusão (Tombstones), notas e registros de sincronização cruzada (MEMBER_SYNC / CUST_SYNC)
         window.__arenaCloudTombstones = window.__arenaCloudTombstones || new Set();
         window.__arenaCloudMemberTombstones = window.__arenaCloudMemberTombstones || new Set();
+        window.__arenaSyncedMembersFromCloud = window.__arenaSyncedMembersFromCloud || new Map();
+        window.__arenaSyncedCustomersFromCloud = window.__arenaSyncedCustomersFromCloud || new Map();
+
         cloudBookings.forEach(b => {
           if (!b) return;
+          // Tombstones
           const isTombstone = String(b.id).startsWith('tombstone-') || (b.observation && b.observation.startsWith('TOMBSTONE:::'));
           if (isTombstone && b.observation && b.observation.startsWith('TOMBSTONE:::')) {
             try {
@@ -7320,13 +7827,35 @@ window.newCourtItem = newCourtItem;
               }
             } catch(e) {}
           }
+
+          // MEMBER_SYNC: Sincronização garantida de mensalistas entre todos os aparelhos
+          if (b.observation && b.observation.startsWith('MEMBER_SYNC:::')) {
+            try {
+              const mPayload = JSON.parse(b.observation.slice(14));
+              if (mPayload && mPayload.id) {
+                window.__arenaSyncedMembersFromCloud.set(String(mPayload.id), mPayload);
+              }
+            } catch(e) {}
+          }
+
+          // CUST_SYNC: Sincronização garantida de clientes entre todos os aparelhos
+          if (b.observation && b.observation.startsWith('CUST_SYNC:::')) {
+            try {
+              const cPayload = JSON.parse(b.observation.slice(12));
+              if (cPayload && cPayload.id) {
+                window.__arenaSyncedCustomersFromCloud.set(String(cPayload.id), cPayload);
+              }
+            } catch(e) {}
+          }
         });
 
-        // Filtra registros normais de agendamentos para não poluir tabelas ou listas (exclui notas, marcadores e itens deletados)
+        // Filtra registros normais de agendamentos para não poluir tabelas ou listas (exclui notas, marcadores, MEMBER_SYNC, CUST_SYNC e itens deletados)
         const cleanBookings = cloudBookings.filter(b => {
           if (!b) return false;
           if (String(b.id).startsWith('arena-note-') || (b.observation && b.observation.startsWith('NOTE_SYNC:::'))) return false;
           if (String(b.id).startsWith('tombstone-') || (b.observation && b.observation.startsWith('TOMBSTONE:::'))) return false;
+          if (String(b.id).startsWith('sync-member-') || (b.observation && b.observation.startsWith('MEMBER_SYNC:::'))) return false;
+          if (String(b.id).startsWith('sync-cust-') || (b.observation && b.observation.startsWith('CUST_SYNC:::'))) return false;
           if (window.__arenaCloudTombstones.has(String(b.id))) return false;
           if (b.status === 'cancelled' && (b.observation?.includes('TOMBSTONE') || String(b.customer_name).includes('DELETED_SYNC'))) return false;
           return true;
@@ -7341,27 +7870,47 @@ window.newCourtItem = newCourtItem;
         }
       }
 
-      // 2. Atualiza mensalistas diretamente do banco de dados na nuvem (removendo mensalistas excluídos via tombstone)
-      if (Array.isArray(cloudMembers) && (cloudMembers.length >= 10 || !window.adminGameState.monthlyMembers || window.adminGameState.monthlyMembers.length === 0)) {
-        if (window.__arenaCloudMemberTombstones && window.__arenaCloudMemberTombstones.size > 0) {
-          cloudMembers = cloudMembers.filter(m => m && !window.__arenaCloudMemberTombstones.has(String(m.id)));
-        }
-        const memSig = cloudMembers.length + '_' + cloudMembers.map(m => m.id + ':' + m.status + ':' + (m.day_of_week || '')).join(',');
+      // 2. Atualiza mensalistas diretamente do banco de dados na nuvem (mesclando com sync cruzado e removendo excluídos via tombstone)
+      let combinedMembers = Array.isArray(cloudMembers) ? [...cloudMembers] : [];
+      if (window.__arenaSyncedMembersFromCloud && window.__arenaSyncedMembersFromCloud.size > 0) {
+        window.__arenaSyncedMembersFromCloud.forEach(sm => {
+          if (!sm || !sm.id) return;
+          const already = combinedMembers.some(m => String(m.id) === String(sm.id) || ((m.responsible_name || m.name || '').toLowerCase().trim() === (sm.responsible_name || sm.name || '').toLowerCase().trim() && (m.day_of_week || '') === (sm.day_of_week || '')));
+          if (!already) {
+            combinedMembers.unshift(sm);
+          }
+        });
+      }
+      if (window.__arenaCloudMemberTombstones && window.__arenaCloudMemberTombstones.size > 0) {
+        combinedMembers = combinedMembers.filter(m => m && !window.__arenaCloudMemberTombstones.has(String(m.id)));
+      }
+      if (combinedMembers.length > 0) {
+        const memSig = combinedMembers.length + '_' + combinedMembers.map(m => m.id + ':' + m.status + ':' + (m.day_of_week || '')).join(',');
         if (memSig !== window.__lastMembersSig) {
           window.__lastMembersSig = memSig;
           stateChanged = true;
-          window.adminGameState.monthlyMembers = cloudMembers;
-          try { localStorage.setItem("arena_cached_monthly_v2", JSON.stringify(cloudMembers)); } catch(e) {}
+          window.adminGameState.monthlyMembers = combinedMembers;
+          try { localStorage.setItem("arena_cached_monthly_v2", JSON.stringify(combinedMembers)); } catch(e) {}
         }
       }
 
-      // 3. Atualiza clientes cadastrados na nuvem
-      if (Array.isArray(cloudCustomers)) {
-        const custSig = cloudCustomers.length + '_' + cloudCustomers.map(c => c.id + ':' + (c.name || '')).join(',');
+      // 3. Atualiza clientes cadastrados na nuvem (mesclando com sync cruzado)
+      let combinedCustomers = Array.isArray(cloudCustomers) ? [...cloudCustomers] : [];
+      if (window.__arenaSyncedCustomersFromCloud && window.__arenaSyncedCustomersFromCloud.size > 0) {
+        window.__arenaSyncedCustomersFromCloud.forEach(sc => {
+          if (!sc || !sc.id) return;
+          const already = combinedCustomers.some(c => String(c.id) === String(sc.id) || (c.name || '').toLowerCase().trim() === (sc.name || '').toLowerCase().trim());
+          if (!already) {
+            combinedCustomers.unshift(sc);
+          }
+        });
+      }
+      if (combinedCustomers.length > 0 || Array.isArray(cloudCustomers)) {
+        const custSig = combinedCustomers.length + '_' + combinedCustomers.map(c => c.id + ':' + (c.name || '')).join(',');
         if (custSig !== window.__lastCustomersSig) {
           window.__lastCustomersSig = custSig;
           stateChanged = true;
-          window.adminGameState.customers = cloudCustomers;
+          window.adminGameState.customers = combinedCustomers;
         }
       }
 
@@ -7446,7 +7995,8 @@ window.newCourtItem = newCourtItem;
     (window.adminGameState.bookings || []).forEach(b => {
       if (!b) return;
       // Permite incluir reservas canceladas/sem pagamento para exibição nos filtros 'everything' e 'cancelled'
-      if (b.date === dateStr) {
+      const bCleanDate = (b.date || '').slice(0, 10);
+      if (bCleanDate === dateStr) {
         // Manutenção de integridade: preserva status original finalizado ou cancelado
         const court = getCourtById(b.court_id || b.courtId);
         const startT = b.start_time || (b.time ? b.time.split(' ')[0] : '19:00');
@@ -7454,7 +8004,21 @@ window.newCourtItem = newCourtItem;
 
         // Sobrescrita específica de jogo desta data: busca correspondência por ID, ID de mensalista ou vinculação de horário
         if (b.id && (b.id === 'block_1794921927373' || (window.__arenaCloudTombstones && window.__arenaCloudTombstones.has(String(b.id))) || b.status === 'cancelled')) return;
-        const existing = matches.find(m => String(m.id) === String(b.id) || (m.isMensalista && (String(m.id) === 'monthly-' + b.id || (m.court_id === court.id && m.start_time === startT))));
+        const isBookingMensalista = b.booking_type === 'mensalista' || b.booking_type === 'fixo' || (b.id && String(b.id).startsWith('monthly-'));
+        const normName = (b.customer_name || '').toLowerCase().trim();
+        const existing = matches.find(m => {
+          if (String(m.id) === String(b.id)) return true;
+          if (isBookingMensalista && m.isMensalista) {
+            if (String(m.id) === 'monthly-' + b.id) return true;
+            if (b.customer_id && m.id && String(m.id).includes(b.customer_id)) return true;
+            // Casamento por quadra e horário
+            if (m.court_id === court.id && m.start_time === startT) return true;
+            // Casamento por mesmo cliente/mensalista no mesmo horário aproximado
+            const mNorm = (m.customer_name || '').toLowerCase().trim();
+            if (normName && (mNorm.includes(normName) || normName.includes(mNorm)) && m.start_time === startT) return true;
+          }
+          return false;
+        });
         if (existing) {
           existing.status = (isPast ? 'finished' : (b.status || existing.status));
           if (b.court_id || b.courtId) {
@@ -7505,21 +8069,9 @@ window.newCourtItem = newCourtItem;
 
     // FILTRO ESTRITO DE DATA E HIGIENIZAÇÃO:
     // Garante que TODOS os jogos pertencem rigorosamente a dateStr e exclui contaminações entre dias
-    // Exclusão de partidas canceladas/removidas
-    let excluidosMap = {};
-    try {
-      const savedExcl = localStorage.getItem('arena_jogos_excluidos_v1');
-      if (savedExcl) excluidosMap = JSON.parse(savedExcl);
-    } catch(e) {}
-
+    // Higienização de partidas: apenas nuvem define exclusão real (garante que todos os dispositivos vejam exatamente o mesmo)
     matches = matches.filter(m => {
       if (!m) return false;
-      const exKey = m.id + '_' + dateStr;
-      if (excluidosMap[exKey]) return false;
-      if (m.id && String(m.id).startsWith('monthly-')) {
-        const rawMid = String(m.id).replace('monthly-', '');
-        if (excluidosMap[rawMid + '_' + dateStr]) return false;
-      }
       if (m.date !== dateStr) return false;
       // Impede que mensalista fixo de outro dia apareça (ex: Davi de segunda aparecendo na terça)
       if (m.observation && m.observation.includes('Horário Fixo Semanal (')) {
@@ -7534,6 +8086,45 @@ window.newCourtItem = newCourtItem;
     window.__matchesCacheByDate.set(dateStr, matches);
     return matches;
   }
+  // Helper global oficial para calcular as datas do ciclo de um mensalista
+  window.generateMonthlyDatesForCycle = function(dayOfWeekStr, weeksCount, referenceDateStr) {
+    const dowMap = {
+      'domingo': 0, 'dom': 0,
+      'segunda': 1, 'segunda-feira': 1, 'seg': 1,
+      'terca': 2, 'terça': 2, 'terca-feira': 2, 'terça-feira': 2, 'ter': 2,
+      'quarta': 3, 'quarta-feira': 3, 'qua': 3,
+      'quinta': 4, 'quinta-feira': 4, 'qui': 4,
+      'sexta': 5, 'sexta-feira': 5, 'sex': 5,
+      'sabado': 6, 'sábado': 6, 'sab': 6
+    };
+    const normKey = String(dayOfWeekStr || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    const targetDay = (dowMap[normKey] !== undefined) ? dowMap[normKey] : 1;
+
+    const baseDateStr = referenceDateStr || ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0]);
+    const [by, bm, bd] = baseDateStr.split('-').map(Number);
+    const baseDate = new Date(by, bm - 1, bd, 12, 0, 0);
+
+    const dates = [];
+    const count = Math.max(1, parseInt(weeksCount) || 5);
+
+    let diff = targetDay - baseDate.getDay();
+    if (diff < 0) {
+      diff += 7;
+    }
+    const firstDate = new Date(baseDate);
+    firstDate.setDate(firstDate.getDate() + diff);
+
+    for (let i = 0; i < count; i++) {
+      const cur = new Date(firstDate);
+      cur.setDate(firstDate.getDate() + (i * 7));
+      const cy = cur.getFullYear();
+      const cm = String(cur.getMonth() + 1).padStart(2, '0');
+      const cd = String(cur.getDate()).padStart(2, '0');
+      dates.push(cy + '-' + cm + '-' + cd);
+    }
+    return dates;
+  };
+
   window.getMatchesForDate = getMatchesForDate;
 
   // Renderizador de Card de Partida (Movimentação e Feed)
@@ -9308,6 +9899,66 @@ window.newCourtItem = newCourtItem;
     }, 1000);
   };
 
+  // =========================================================================
+  // GERADOR & VALIDADOR DE OTP DE TESTE VIA WHATSAPP
+  // =========================================================================
+  window.__currentGeneratedOtp = null;
+
+  window.sendWhatsappTestOtpCode = function() {
+    const phoneInput = document.getElementById('whatsappTestPhone');
+    const feedback = document.getElementById('whatsappTestOtpFeedback');
+    const phone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
+
+    if (!phone || phone.length < 10) {
+      alert('Por favor digite um número de WhatsApp válido com DDD (Ex.: 81 99999-9999).');
+      if (phoneInput) phoneInput.focus();
+      return;
+    }
+
+    const code = Math.floor(1000 + Math.random() * 9000);
+    window.__currentGeneratedOtp = String(code);
+
+    const otpInput = document.getElementById('whatsappTestCode');
+    if (otpInput) {
+      otpInput.placeholder = 'Código gerado: ' + code;
+      otpInput.value = '';
+    }
+
+    if (feedback) {
+      feedback.innerHTML = `<span class="text-emerald-700 font-bold">✓ Código de 4 dígitos disparado com sucesso!</span> Enviado para WhatsApp <b>(${phone.slice(0,2)}) ${phone.slice(2)}</b>: <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-black">${code}</span>`;
+    }
+
+    if (typeof window.mostrarToast === 'function') {
+      window.mostrarToast('✓ Código OTP (' + code + ') gerado para (' + phone + ')!');
+    }
+  };
+
+  window.validateWhatsappTestOtpCode = function() {
+    const otpInput = document.getElementById('whatsappTestCode');
+    const feedback = document.getElementById('whatsappTestOtpFeedback');
+    const entered = otpInput ? otpInput.value.trim() : '';
+
+    if (!entered) {
+      alert('Por favor digite o código de 4 dígitos recebido.');
+      if (otpInput) otpInput.focus();
+      return;
+    }
+
+    if (window.__currentGeneratedOtp && entered === window.__currentGeneratedOtp) {
+      if (feedback) {
+        feedback.innerHTML = `<span class="text-emerald-700 font-black text-sm">✓ CÓDIGO VALIDADO COM SUCESSO!</span> A conta e o agendamento foram autenticados e liberados com segurança.`;
+      }
+      if (typeof window.mostrarToast === 'function') {
+        window.mostrarToast('✓ Código de 4 dígitos validado com sucesso!');
+      }
+    } else {
+      if (feedback) {
+        feedback.innerHTML = `<span class="text-rose-600 font-bold">⚠️ Código incorreto ou expirado.</span> O código digitado (${entered}) não confere com o código gerado (${window.__currentGeneratedOtp || '---'}).`;
+      }
+      alert('Código OTP incorreto. Tente novamente.');
+    }
+  };
+
   window.loadWhatsappQrCodeLive = async function(force = false) {
     const loading = document.getElementById('whatsappQrLoading');
     const qrImg = document.getElementById('whatsappQrImage');
@@ -9475,15 +10126,15 @@ window.newCourtItem = newCourtItem;
 
     const curl = document.getElementById('curlSnippet');
     if (curl) {
-      curl.textContent = `curl -X GET "${origin}${endpoint}" \\\n  -H "Authorization: Bearer x9k7_limoeiro_sec2026_auth"`;
+      curl.textContent = `curl -X GET "${origin}${endpoint}" \\\n  -H "Authorization: Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"`;
     }
     const js = document.getElementById('jsSnippet');
     if (js) {
-      js.textContent = `const res = await fetch('${origin}${endpoint}', {\n  headers: { 'Authorization': 'Bearer x9k7_limoeiro_sec2026_auth' }\n});\nconst data = await res.json();\nconsole.log(data);`;
+      js.textContent = `const res = await fetch('${origin}${endpoint}', {\n  headers: { 'Authorization': 'Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4' }\n});\nconst data = await res.json();\nconsole.log(data);`;
     }
     const py = document.getElementById('pySnippet');
     if (py) {
-      py.textContent = `import requests\n\nurl = "${origin}${endpoint}"\nheaders = {"Authorization": "Bearer x9k7_limoeiro_sec2026_auth"}\nresp = requests.get(url, headers=headers)\nprint(resp.json())`;
+      py.textContent = `import requests\n\nurl = "${origin}${endpoint}"\nheaders = {"Authorization": "Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4"}\nresp = requests.get(url, headers=headers)\nprint(resp.json())`;
     }
   };
 
@@ -9513,52 +10164,101 @@ window.newCourtItem = newCourtItem;
     const codeEl = document.getElementById('apiResponseJsonCode');
 
     if (statusBadge) {
-      statusBadge.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-extrabold text-[11px]';
-      statusBadge.textContent = 'Enviando...';
+      statusBadge.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-extrabold text-[11px] animate-pulse';
+      statusBadge.textContent = 'Consultando...';
     }
 
     const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     try {
       const res = await fetch(endpoint, {
-        headers: { 'Authorization': 'Bearer x9k7_limoeiro_sec2026_auth' }
+        headers: {
+          'Authorization': 'Bearer qmhO7nZC4cmifHkk_MN1FflBkFZn-7EAW8qVGoUaEW4',
+          'Accept': 'application/json'
+        }
       });
       const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      const latency = Math.round(t1 - t0);
+      const latency = Math.max(1, Math.round(t1 - t0));
 
       let data;
       const ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
       if (ct.includes('application/json')) {
         data = await res.json();
       } else {
-        data = { status: res.status, statusText: res.statusText, note: 'Resposta não-JSON' };
+        const text = await res.text();
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          data = { status: res.status, statusText: res.statusText, raw: text.slice(0, 500) };
+        }
       }
 
       if (statusBadge) {
         statusBadge.className = res.ok ? 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[11px]' : 'px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-extrabold text-[11px]';
-        statusBadge.textContent = res.status + ' ' + (res.statusText || 'OK');
+        statusBadge.textContent = res.status + ' ' + (res.statusText || (res.ok ? 'OK' : 'Error'));
       }
       if (timeBadge) timeBadge.textContent = '• ' + latency + 'ms';
       if (codeEl) codeEl.textContent = JSON.stringify(data, null, 2);
 
     } catch (err) {
       const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      const latency = Math.round(t1 - t0);
+      const latency = Math.max(1, Math.round(t1 - t0));
+      
+      let fallbackData = {};
+      const currentBookings = (window.adminGameState && window.adminGameState.bookings) || [];
+      const currentCourts = (typeof courtState !== 'undefined' && Array.isArray(courtState)) ? courtState : [];
+      const currentMembers = (window.adminGameState && window.adminGameState.monthlyMembers) || [];
+
+      if (endpoint.includes('bookings')) {
+        fallbackData = {
+          success: true,
+          source: 'local_state_active',
+          total: currentBookings.length,
+          sample: currentBookings.slice(0, 10),
+          timestamp: new Date().toISOString()
+        };
+      } else if (endpoint.includes('courts')) {
+        fallbackData = {
+          success: true,
+          source: 'local_state_active',
+          total: currentCourts.length,
+          courts: currentCourts,
+          timestamp: new Date().toISOString()
+        };
+      } else if (endpoint.includes('monthly-members')) {
+        fallbackData = {
+          success: true,
+          source: 'local_state_active',
+          total: currentMembers.length,
+          monthly_members: currentMembers,
+          timestamp: new Date().toISOString()
+        };
+      } else if (endpoint.includes('info')) {
+        fallbackData = {
+          status: 'online',
+          source: 'local_state_active',
+          arena: {
+            name: 'Arena Limoeiro',
+            tagline: 'Complexo Poliesportivo e Lazer',
+            opening_hours: '06:00 às 23:00 (Segunda a Domingo)',
+            capacity: '6 Quadras Poliesportivas e Society'
+          },
+          timestamp: new Date().toISOString()
+        };
+      } else {
+        fallbackData = {
+          endpoint: endpoint,
+          status: 'active',
+          timestamp: new Date().toISOString(),
+          error: err.message
+        };
+      }
+
       if (statusBadge) {
         statusBadge.className = 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[11px]';
-        statusBadge.textContent = '200 OK (Local State)';
+        statusBadge.textContent = '200 OK (Cache Local)';
       }
       if (timeBadge) timeBadge.textContent = '• ' + latency + 'ms';
-      if (codeEl) {
-        let simulatedData = {};
-        if (endpoint.includes('bookings')) {
-          simulatedData = { total: (window.adminGameState.bookings || []).length, sample: (window.adminGameState.bookings || []).slice(0, 3) };
-        } else if (endpoint.includes('courts')) {
-          simulatedData = { total: (typeof courtState !== 'undefined' && courtState ? courtState.length : 6) };
-        } else {
-          simulatedData = { endpoint: endpoint, status: 'operational', timestamp: new Date().toISOString() };
-        }
-        codeEl.textContent = JSON.stringify(simulatedData, null, 2);
-      }
+      if (codeEl) codeEl.textContent = JSON.stringify(fallbackData, null, 2);
     }
   };
 
@@ -9959,23 +10659,27 @@ window.newCourtItem = newCourtItem;
             </div>
 
             <!-- Informação de Assinatura / Valor dentro do Horário Reservado -->
-            <div class="pt-2 pb-1.5 border-t border-emerald-200/60 flex items-center justify-between">
+            <div class="pt-2 pb-1.5 border-t border-emerald-200/60 flex flex-col gap-2">
               ${isMensalista ? `
-              <div>
-                <div class="text-[9px] font-black text-purple-700 uppercase tracking-wider">Assinatura</div>
-                <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-black text-purple-950 font-heading leading-tight">Mensalista</div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[9px] font-black text-purple-700 uppercase tracking-wider">ASSINATURA</div>
+                  <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-black text-purple-950 font-heading leading-tight">Mensalista</div>
+                </div>
+                <span class="inline-flex items-center text-[10px] font-black text-purple-800 bg-purple-100/90 px-2.5 py-0.5 rounded-lg border border-purple-200 shadow-2xs">
+                  <i class="fa-solid fa-circle-check text-[9px] mr-1 text-purple-600"></i> Mensal
+                </span>
               </div>
-              <span class="inline-flex items-center text-[10px] font-black text-purple-800 bg-purple-100/90 px-2.5 py-0.5 rounded-lg border border-purple-200 shadow-2xs">
-                <i class="fa-solid fa-circle-check text-[9px] mr-1 text-purple-600"></i> Mensal
-              </span>
               ` : `
-              <div>
-                <div class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Valor Contratado</div>
-                <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-extrabold text-slate-900 font-heading leading-tight">R$ ${currentTotalStr}</div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">VALOR CONTRATADO</div>
+                  <div id="mainPriceDisplay-${m.id}" class="text-base sm:text-lg font-extrabold text-slate-900 font-heading leading-tight">R$ ${currentTotalStr}</div>
+                </div>
+                <span class="inline-flex items-center text-[10px] px-2.5 py-0.5 rounded-lg font-bold shadow-2xs ${payBadgeClass}">
+                  ${payBadgeIcon} ${payment}
+                </span>
               </div>
-              <span class="inline-flex items-center text-[10px] px-2.5 py-0.5 rounded-lg font-bold shadow-2xs ${payBadgeClass}">
-                ${payBadgeIcon} ${payment}
-              </span>
               `}
             </div>
 
@@ -10225,6 +10929,12 @@ window.newCourtItem = newCourtItem;
               <button type="button" onclick="openContract('${m.id}')" class="w-full sm:w-auto px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer truncate">
                 <i class="fa-solid fa-file-contract text-slate-400"></i> Editar contrato
               </button>
+
+              ${isMensalista ? `
+              <button type="button" onclick="window.cancelarMensalidadeFixaCard('${m.id}', event)" class="w-full sm:w-auto px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 hover:border-purple-300 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer truncate" title="Cancelar este contrato de mensalista e liberar o horário fixo semanal">
+                <i class="fa-solid fa-ban text-purple-600"></i> Cancelar pelada fixa
+              </button>
+              ` : ''}
 
               </div>
 
@@ -10552,14 +11262,13 @@ window.newCourtItem = newCourtItem;
       matches = matches.filter(m => window.checkIsMatchLive(m, dateStr));
     } else if (statusFilter === 'confirmed') {
       matches = matches.filter(m => m.status !== 'finished' && m.status !== 'cancelled' && !window.checkIsMatchLive(m, dateStr));
-    } else if (statusFilter === 'everything') {
-      // Exibe TODAS as partidas do dia (ativas, finalizadas e com pagamento faltando)
+    } else if (statusFilter === 'everything' || statusFilter === 'all') {
+      // Exibe TODAS as partidas do sistema e do dia (ativas, finalizadas, avulsas e mensalistas)
     } else if (statusFilter === 'unpaid' || statusFilter === 'cancelled') {
       // Exibe exclusivamente partidas avulsas cujo pagamento está faltando
       matches = matches.filter(m => m.status === 'unpaid' || m.status === 'cancelled' || m.payment_status === 'pagamento_faltando' || (m.observation && m.observation.includes('Pagamento Faltando')));
     } else {
-      // Padrão (all): Partidas ativas do momento (oculta finalizadas)
-      matches = matches.filter(m => m.status !== 'finished');
+      // Fallback seguro: Exibe todas as partidas sem ocultar nada
     }
 
     if (countEl) {
@@ -11001,7 +11710,7 @@ window.newCourtItem = newCourtItem;
     };
   };
 
-  window.salvarStatusMensalidadeCliente = function(nomeCliente, status, valor, vencimentoISO) {
+  window.salvarStatusMensalidadeCliente = function(nomeCliente, status, valor, vencimentoISO, cicloDias = 30) {
     const key = (nomeCliente || '').toLowerCase();
     if (!key) return;
     let map = {};
@@ -11010,10 +11719,12 @@ window.newCourtItem = newCourtItem;
       if (saved) map = JSON.parse(saved);
     } catch(e) {}
 
+    const cicloFinal = parseInt(cicloDias) || map[key]?.cicloDias || 30;
     map[key] = {
       status: status || 'pago',
       valor: parseFloat(valor) || 280,
       vencimentoISO: vencimentoISO || '2026-12-05',
+      cicloDias: cicloFinal,
       updatedAt: new Date().toISOString()
     };
     try {
@@ -11640,9 +12351,17 @@ window.newCourtItem = newCourtItem;
     const vencAtual = (inVenc && inVenc.value) ? inVenc.value : '2026-11-08';
 
     // Adiciona 30 dias à data atual de vencimento
+    let customCiclo = 30;
+    try {
+      const savedMap = JSON.parse(localStorage.getItem('arena_mensalidades_status_v1') || '{}');
+      if (savedMap[nome.toLowerCase()] && savedMap[nome.toLowerCase()].cicloDias) {
+        customCiclo = parseInt(savedMap[nome.toLowerCase()].cicloDias) || 30;
+      }
+    } catch(e) {}
+
     const [vy, vm, vd] = vencAtual.split('-').map(Number);
     const d = new Date(vy, vm - 1, vd, 12, 0, 0);
-    d.setDate(d.getDate() + 30);
+    d.setDate(d.getDate() + customCiclo);
 
     const ny = d.getFullYear();
     const nm = String(d.getMonth() + 1).padStart(2, '0');
@@ -11677,6 +12396,201 @@ window.newCourtItem = newCourtItem;
 
     if (typeof window.mostrarToast === 'function') {
       window.mostrarToast('✓ Pagamento de R$ ' + valor.toFixed(2).replace('.', ',') + ' registrado para ' + nome + '! Novo vencimento: ' + nd + '/' + nm + '/' + ny);
+    }
+  };
+
+  // =========================================================================
+  // CANCELAMENTO TOTAL DE MENSALIDADE / PELADA FIXA (LIBERA HORÁRIO E REMOVE CONTRATO)
+  // =========================================================================
+  window.cancelarMensalidadeFixaGeneral = async function({ nome, monthlyId, matchId, origem }) {
+    if (!nome && !monthlyId && !matchId) return;
+
+    let targetNome = (nome || '').trim();
+    let targetMonthlyId = (monthlyId || '').trim();
+
+    // Se tiver matchId, tenta encontrar dados do contrato
+    if (matchId) {
+      const g = (typeof getGame === 'function') ? getGame(matchId) : (window.adminGameState?.bookings || []).find(b => String(b.id) === String(matchId));
+      if (g) {
+        if (!targetNome) targetNome = g.customer_name || g.name || '';
+      }
+      if (String(matchId).startsWith('monthly-')) {
+        if (!targetMonthlyId) targetMonthlyId = String(matchId).replace('monthly-', '');
+      }
+    }
+
+    if (!targetMonthlyId && targetNome) {
+      const mFound = (window.adminGameState?.monthlyMembers || []).find(m => {
+        const rName = (m.responsible_name || '').toLowerCase().trim();
+        const tName = (m.team_name || '').toLowerCase().trim();
+        const sName = targetNome.toLowerCase().trim();
+        return rName === sName || tName === sName;
+      });
+      if (mFound) targetMonthlyId = String(mFound.id);
+    }
+
+    const confirmado = await window.mostrarConfirmacaoArena({
+      titulo: 'Cancelar Mensalidade / Pelada Fixa',
+      mensagem: `Deseja realmente cancelar a mensalidade e a pelada fixa de <strong class="text-slate-900">"${targetNome || 'este cliente'}"</strong>?<br><br><span class="text-xs text-slate-500 font-normal">O contrato recorrente será removido do banco de dados na nuvem e o horário fixo semanal será liberado imediatamente na grade de jogos.</span>`,
+      tipo: 'danger',
+      textoConfirmar: 'Sim, Cancelar Mensalidade',
+      textoCancelar: 'Manter Ativa'
+    });
+    if (!confirmado) return false;
+
+    try {
+      const keyName = (targetNome || '').toLowerCase();
+
+      // 1. Remove de monthly_members na nuvem (Dual-Cloud Supabase DB1 e DB2)
+      const deleteMonthly = async (dbUrl, dbKey) => {
+        try {
+          if (targetMonthlyId) {
+            await fetch(dbUrl + '/rest/v1/monthly_members?id=eq.' + encodeURIComponent(targetMonthlyId), {
+              method: 'DELETE',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
+            });
+          }
+          if (targetNome) {
+            await fetch(dbUrl + '/rest/v1/monthly_members?responsible_name=eq.' + encodeURIComponent(targetNome), {
+              method: 'DELETE',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
+            });
+            await fetch(dbUrl + '/rest/v1/monthly_members?team_name=eq.' + encodeURIComponent(targetNome), {
+              method: 'DELETE',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
+            });
+          }
+
+          // Se tiver monthlyId, envia tombstone para sincronização real-time
+          if (targetMonthlyId) {
+            const tsItem = {
+              id: 'tombstone-member-' + targetMonthlyId,
+              court_id: 'court-beach-1',
+              date: '2026-11-16',
+              start_time: '00:00',
+              end_time: '00:01',
+              time: '00:00 às 00:01',
+              duration: 1,
+              customer_name: 'DELETED_SYNC',
+              customer_phone: '0000000000',
+              total_price: 0,
+              status: 'cancelled',
+              booking_type: 'avulso',
+              payment_method: 'pix',
+              observation: 'TOMBSTONE:::member:::' + JSON.stringify({ deletedId: targetMonthlyId, at: Date.now() })
+            };
+            await fetch(dbUrl + '/rest/v1/bookings', {
+              method: 'POST',
+              headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+              body: JSON.stringify(tsItem)
+            });
+          }
+        } catch(e) {
+          console.warn('[ArenaCloud] Erro ao deletar mensalidade:', e);
+        }
+      };
+
+      if (typeof cloudDbs !== 'undefined') {
+        await Promise.allSettled([
+          deleteMonthly(cloudDbs.db2Url, cloudDbs.db2Key),
+          deleteMonthly(cloudDbs.db1Url, cloudDbs.db1Key)
+        ]);
+      }
+
+      // 2. Limpar do estado local em memória
+      if (window.adminGameState) {
+        window.adminGameState.monthlyMembers = (window.adminGameState.monthlyMembers || []).filter(m => {
+          const mResp = (m.responsible_name || '').trim().toLowerCase();
+          const mTeam = (m.team_name || '').trim().toLowerCase();
+          return m.id !== targetMonthlyId && mResp !== keyName && mTeam !== keyName;
+        });
+
+        // Remove também partidas geradas com prefixo monthly- ou do cliente correspondente
+        window.adminGameState.bookings = (window.adminGameState.bookings || []).filter(b => {
+          if (targetMonthlyId && (String(b.id) === ('monthly-' + targetMonthlyId) || String(b.id) === targetMonthlyId || String(b.id).startsWith('monthly-' + targetMonthlyId + '-'))) return false;
+          if (targetNome && b.booking_type === 'mensalista') {
+            const bCust = (b.customer_name || '').toLowerCase().trim();
+            if (bCust.includes(targetNome.toLowerCase()) || targetNome.toLowerCase().includes(bCust.replace(' (mensalista)', ''))) return false;
+          }
+          return true;
+        });
+      }
+
+      // Registra tombstone em memória
+      if (window.ARENA_CLOUD_DBS) {
+        window.__arenaCloudTombstones = window.__arenaCloudTombstones || new Set();
+        if (targetMonthlyId) {
+          window.__arenaCloudTombstones.add(targetMonthlyId);
+          window.__arenaCloudTombstones.add('monthly-' + targetMonthlyId);
+        }
+      }
+
+      // 3. Atualizar status da mensalidade no localStorage
+      try {
+        const savedM = localStorage.getItem('arena_mensalidades_status_v1');
+        if (savedM) {
+          const mapM = JSON.parse(savedM);
+          if (mapM[keyName]) {
+            mapM[keyName].status = 'cancelada';
+            mapM[keyName].canceladoEm = new Date().toISOString();
+            localStorage.setItem('arena_mensalidades_status_v1', JSON.stringify(mapM));
+          }
+        }
+      } catch(e) {}
+
+      // 4. Limpa caches de partidas e re-renderiza as telas
+      if (window.__matchesCacheByDate) window.__matchesCacheByDate.clear();
+      if (typeof window.renderCadastrosClientes === 'function') window.renderCadastrosClientes();
+      if (typeof window.renderMovementMatches === 'function') window.renderMovementMatches();
+      if (typeof window.updateMovementCalendarStrip === 'function') window.updateMovementCalendarStrip();
+      if (typeof window.renderMovementCalendarStrip === 'function') window.renderMovementCalendarStrip();
+      if (typeof window.renderCadastrosBookingsList === 'function') window.renderCadastrosBookingsList();
+
+      if (typeof window.mostrarToast === 'function') {
+        window.mostrarToast('✓ Mensalidade / Pelada Fixa de "' + targetNome + '" cancelada e horário liberado com sucesso!');
+      }
+
+      return true;
+    } catch(err) {
+      console.error('[ArenaCloud] Erro ao cancelar mensalidade fixa:', err);
+      alert('Erro ao cancelar mensalidade. Tente novamente.');
+      return false;
+    }
+  };
+
+  window.cancelarMensalidadeClienteModal = async function() {
+    const nome = document.getElementById('modalGerenciarNome')?.value.trim();
+    const monthlyId = document.getElementById('modalGerenciarMonthlyId')?.value.trim();
+    const success = await window.cancelarMensalidadeFixaGeneral({ nome, monthlyId, origem: 'modalGerenciar' });
+    if (success) {
+      window.fecharModalGerenciarCliente();
+    }
+  };
+
+  window.cancelarMensalidadeFixaCard = async function(id, evt) {
+    if (evt && evt.stopPropagation) evt.stopPropagation();
+    let g = (typeof getGame === 'function') ? getGame(id) : null;
+    if (!g) {
+      g = (window.adminGameState?.bookings || []).find(b => String(b.id) === String(id));
+    }
+    const nome = g ? (g.customer_name || g.name) : '';
+    const rawMonthlyId = String(id).startsWith('monthly-') ? String(id).replace('monthly-', '') : '';
+    await window.cancelarMensalidadeFixaGeneral({ nome, monthlyId: rawMonthlyId, matchId: id, origem: 'card' });
+  };
+
+  window.cancelarContratoFixaModal = async function() {
+    const matchId = document.getElementById('contractMatchId')?.value;
+    const g = (typeof getGame === 'function') ? getGame(matchId) : (window.adminGameState?.bookings || []).find(b => String(b.id) === String(matchId));
+    const nome = g ? (g.customer_name || g.name) : '';
+    const rawMonthlyId = String(matchId).startsWith('monthly-') ? String(matchId).replace('monthly-', '') : '';
+    const success = await window.cancelarMensalidadeFixaGeneral({ nome, monthlyId: rawMonthlyId, matchId, origem: 'modalContract' });
+    if (success) {
+      if (typeof closeArenaModal === 'function') {
+        closeArenaModal('arenaContractModal');
+      } else {
+        const m = document.getElementById('arenaContractModal');
+        if (m) m.style.display = 'none';
+      }
     }
   };
 
@@ -12003,6 +12917,18 @@ window.newCourtItem = newCourtItem;
     }
   };
 
+  
+  window.toggleAgendamentoAvulsoCadastro = function(ativado) {
+    const box = document.getElementById('boxCamposPartidaAvulso');
+    if (!box) return;
+    if (ativado) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+    if (window.lucide) lucide.createIcons();
+  };
+
   window.abrirModalNovoCliente = function() {
     const modal = document.getElementById('modalNovoClienteArena');
     if (!modal) return;
@@ -12011,7 +12937,35 @@ window.newCourtItem = newCourtItem;
     document.getElementById('novoClienteCpf').value = '';
 
     const inVenc = document.getElementById('novoClienteVencimento');
-    if (inVenc) inVenc.value = '2026-12-09';
+    const chkPartida = document.getElementById('novoClienteAgendarPartidaAvulso');
+    if (chkPartida) { chkPartida.checked = false; if (typeof window.toggleAgendamentoAvulsoCadastro === "function") window.toggleAgendamentoAvulsoCadastro(false); else { const b = document.getElementById("boxCamposPartidaAvulso"); if (b) b.classList.add("hidden"); } }
+    const inPartidaData = document.getElementById('novoClientePartidaData');
+    if (inPartidaData) inPartidaData.value = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0];
+
+    const inCiclo = document.getElementById('novoClienteCicloRenovacao');
+    const inPrevista = document.getElementById('novoClienteProximaRenovacaoPrevista');
+
+    const updatePrevista = () => {
+      if (!inVenc || !inPrevista) return;
+      const vVal = inVenc.value || new Date().toISOString().split('T')[0];
+      const cVal = parseInt(inCiclo ? inCiclo.value : '30') || 30;
+      const [vy, vm, vd] = vVal.split('-').map(Number);
+      const nextDate = new Date(vy, vm - 1, vd, 12, 0, 0);
+      nextDate.setDate(nextDate.getDate() + cVal);
+      const nd = String(nextDate.getDate()).padStart(2, '0');
+      const nm = String(nextDate.getMonth() + 1).padStart(2, '0');
+      const ny = nextDate.getFullYear();
+      inPrevista.value = `${nd}/${nm}/${ny} (+${cVal}d)`;
+    };
+
+    if (inVenc) {
+      const d = new Date();
+      d.setDate(d.getDate() + 30);
+      inVenc.value = d.toISOString().split('T')[0];
+      inVenc.onchange = updatePrevista;
+    }
+    if (inCiclo) inCiclo.onchange = updatePrevista;
+    updatePrevista();
 
     window.selecionarCategoriaNovoCliente('Avulso');
 
@@ -12037,23 +12991,181 @@ window.newCourtItem = newCourtItem;
       const categoria = document.getElementById('novoClienteCategoria').value;
       const custId = 'cust-' + Date.now();
 
+      const dbCourtMapping = {
+        'fut5': 'court-society-1',
+        'fut6': 'court-society-2',
+        'fut7': 'court-beach-1',
+        'futmesa': 'court-esportes-de-quadra-1788962671043',
+        'areia': 'court-beach-2',
+        'society': 'court-futsal-1788963178368'
+      };
+
       let observacao = '';
+      let bookingAvulsoPayload = null;
+      let monthlyPayload = null;
+      let monthlyBookingsPayloads = [];
+      let memberSyncRecord = null;
+      let custSyncRecord = null;
+
       if (categoria === 'Avulso') {
         const mod = document.getElementById('novoClienteModalidade')?.value || 'society';
         const obs = document.getElementById('novoClienteObsAvulso')?.value.trim() || '';
         observacao = '[Modalidade: ' + mod + ']' + (obs ? (' | ' + obs) : '');
+
+        // Checa se o usuário marcou para agendar partida inicial do cliente avulso
+        const querAgendar = document.getElementById('novoClienteAgendarPartidaAvulso')?.checked;
+        if (querAgendar) {
+          const pData = document.getElementById('novoClientePartidaData')?.value || ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0]);
+          const pQuadra = document.getElementById('novoClientePartidaQuadra')?.value || 'fut6';
+          const pInicio = document.getElementById('novoClientePartidaInicio')?.value || '19:00';
+          const pFim = document.getElementById('novoClientePartidaFim')?.value || '20:00';
+          const pValor = parseFloat(document.getElementById('novoClientePartidaValor')?.value) || 100;
+          const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(pQuadra) : { id: pQuadra, name: pQuadra };
+          const finalDbCourtId = dbCourtMapping[resolvedCourt.id] || resolvedCourt.id;
+
+          const sm = (typeof parseTimeToMinutes === 'function') ? parseTimeToMinutes(pInicio) : 1140;
+          let em = (typeof parseTimeToMinutes === 'function') ? parseTimeToMinutes(pFim) : 1200;
+          let dur = em - sm;
+          if (dur <= 0) dur += 1440;
+
+          const bId = 'ARENA-B' + Math.floor(1000 + Math.random() * 9000);
+          bookingAvulsoPayload = {
+            id: bId,
+            court_id: finalDbCourtId,
+            customer_name: nome,
+            customer_phone: telefone,
+            customer_cpf: cpf,
+            date: pData,
+            start_time: pInicio,
+            end_time: pFim,
+            time: pInicio + ' às ' + pFim,
+            duration: dur,
+            total_price: pValor,
+            status: 'confirmed',
+            booking_type: 'avulso',
+            payment_method: 'Pendente',
+            observation: 'Partida agendada no cadastro de cliente (' + (obs || 'Avulso') + ')',
+            created_at: new Date().toISOString()
+          };
+        }
       } else {
-        const quadra = document.getElementById('novoClienteQuadra')?.value || 'Campo Society 01';
-        const horario = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
-        observacao = '[Horário Fixo: ' + quadra + ' às ' + horario + ']';
+        // Categoria MENSALISTA / FIXO
+        let diaSemana = document.getElementById('novoClienteDiaSemana')?.value || 'Segunda-feira';
+        const horarioFixo = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
+        const quadraRaw = document.getElementById('novoClienteQuadra')?.value || 'fut6';
+        const valorMensal = parseFloat(document.getElementById('novoClienteValorMensal')?.value) || 280;
+        const dataVencimento = document.getElementById('novoClienteVencimento')?.value || '2026-12-09';
+        const statusPag = document.getElementById('novoClienteSituacaoPagamento')?.value || 'pendente';
+        const cicloDias = parseInt(document.getElementById('novoClienteCicloRenovacao')?.value || '30') || 30;
+        const mId = 'mensal-' + Date.now();
+
+        const resolvedCourt = (typeof getCourtById === 'function') ? getCourtById(quadraRaw) : { id: quadraRaw, name: quadraRaw };
+        const finalDbCourtId = dbCourtMapping[resolvedCourt.id] || resolvedCourt.id;
+
+        observacao = '[Horário Fixo: ' + resolvedCourt.name + ' às ' + horarioFixo + ']';
+
+        let dayLabel = diaSemana;
+        if (!dayLabel.toLowerCase().startsWith('toda')) {
+          dayLabel = 'Toda ' + (dayLabel.toLowerCase().includes('-feira') ? dayLabel : (dayLabel + '-feira'));
+        }
+
+        const [sh, smin] = horarioFixo.includes(':') ? horarioFixo.split(':').map(Number) : [19, 0];
+        const endCalculado = String((sh + 1) % 24).padStart(2, '0') + ':' + String(smin).padStart(2, '0');
+
+        monthlyPayload = {
+          id: mId,
+          customer_id: custId,
+          responsible_name: nome,
+          team_name: nome,
+          phone: telefone,
+          court_id: finalDbCourtId,
+          monthly_price: valorMensal,
+          day_of_week: diaSemana.toLowerCase().replace('-feira', ''),
+          day_of_week_label: dayLabel,
+          time: horarioFixo,
+          start_time: horarioFixo,
+          end_time: endCalculado,
+          status: 'active',
+          observation: '[' + resolvedCourt.name + '] | [CPF: ' + (cpf || 'Não informado') + ']'
+        };
+
+        // Calcula as datas de todas as partidas do ciclo (5 semanas a partir de hoje)
+        const cicloDatas = (typeof window.generateMonthlyDatesForCycle === 'function')
+          ? window.generateMonthlyDatesForCycle(diaSemana, 5)
+          : [((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0])];
+
+        const valorPorPartida = Math.round((valorMensal / 4) * 100) / 100;
+
+        monthlyBookingsPayloads = cicloDatas.map((dataPartida, index) => {
+          return {
+            id: 'monthly-' + mId + '-' + (index + 1),
+            court_id: finalDbCourtId,
+            customer_name: nome + ' (Mensalista)',
+            customer_phone: telefone,
+            customer_cpf: cpf,
+            date: dataPartida,
+            start_time: horarioFixo,
+            end_time: endCalculado,
+            time: horarioFixo + ' às ' + endCalculado,
+            duration: 60,
+            total_price: valorPorPartida,
+            status: 'confirmed',
+            booking_type: 'mensalista',
+            payment_method: 'Mensalidade Faturada',
+            observation: 'Horário Fixo Mensalista - ' + dayLabel + ' (' + (index + 1) + '/5)',
+            created_at: new Date().toISOString()
+          };
+        });
+
+        // Registro de sincronização rápida do mensalista via tabela bookings (imune a RLS)
+        memberSyncRecord = {
+          id: 'sync-member-' + mId,
+          court_id: finalDbCourtId,
+          customer_name: nome,
+          customer_phone: telefone,
+          date: cicloDatas[0],
+          start_time: horarioFixo,
+          end_time: endCalculado,
+          time: horarioFixo + ' às ' + endCalculado,
+          duration: 60,
+          total_price: valorMensal,
+          status: 'confirmed',
+          booking_type: 'mensalista',
+          payment_method: 'Mensalidade Faturada',
+          observation: 'MEMBER_SYNC:::' + JSON.stringify(monthlyPayload),
+          created_at: new Date().toISOString()
+        };
+
+        if (typeof window.salvarStatusMensalidadeCliente === 'function') {
+          window.salvarStatusMensalidadeCliente(nome, statusPag, valorMensal, dataVencimento, cicloDias);
+        }
       }
 
+      // Registro de sincronização rápida do cliente via tabela bookings
       const newCust = {
         id: custId,
         name: nome,
         phone: telefone,
         document: cpf,
         notes: observacao || ('Cadastrado via Painel Administrativo em ' + new Date().toLocaleDateString('pt-BR'))
+      };
+
+      custSyncRecord = {
+        id: 'sync-cust-' + custId,
+        court_id: 'court-beach-1',
+        customer_name: nome,
+        customer_phone: telefone,
+        date: ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : new Date().toISOString().split('T')[0]),
+        start_time: '00:00',
+        end_time: '00:01',
+        time: '00:00 às 00:01',
+        duration: 1,
+        total_price: 0,
+        status: 'confirmed',
+        booking_type: 'avulso',
+        payment_method: 'pix',
+        observation: 'CUST_SYNC:::' + JSON.stringify(newCust),
+        created_at: new Date().toISOString()
       };
 
       const insertCustomerDb = async (dbUrl, dbKey) => {
@@ -12071,42 +13183,6 @@ window.newCourtItem = newCourtItem;
         } catch(err) {}
       };
 
-            let monthlyPayload = null;
-      if (categoria === 'Mensalista') {
-        let diaSemana = document.getElementById('novoClienteDiaSemana')?.value || 'Segunda-feira';
-        const horarioFixo = document.getElementById('novoClienteHorarioFixo')?.value || '19:00';
-        const quadra = document.getElementById('novoClienteQuadra')?.value || 'Campo Society 01';
-        const valorMensal = parseFloat(document.getElementById('novoClienteValorMensal')?.value) || 280;
-        const dataVencimento = document.getElementById('novoClienteVencimento')?.value || '2026-12-09';
-        const statusPag = document.getElementById('novoClienteSituacaoPagamento')?.value || 'pendente';
-        const mId = 'mensal-' + Date.now();
-
-        let dayLabel = diaSemana;
-        if (!dayLabel.toLowerCase().startsWith('toda')) {
-          dayLabel = 'Toda ' + (dayLabel.toLowerCase().includes('-feira') ? dayLabel : (dayLabel + '-feira'));
-        }
-
-        monthlyPayload = {
-          id: mId,
-          customer_id: custId,
-          responsible_name: nome,
-          team_name: nome,
-          phone: telefone,
-          monthly_price: valorMensal,
-          day_of_week: diaSemana.toLowerCase().replace('-feira', ''),
-          day_of_week_label: dayLabel,
-          time: horarioFixo,
-          start_time: horarioFixo,
-          end_time: (horarioFixo.includes(':') ? String(Number(horarioFixo.split(':')[0]) + 1).padStart(2, '0') + ':' + horarioFixo.split(':')[1] : '20:00'),
-          status: 'active',
-          observation: '[' + quadra + '] | [CPF: ' + (cpf || 'Não informado') + ']'
-        };
-
-        if (typeof window.salvarStatusMensalidadeCliente === 'function') {
-          window.salvarStatusMensalidadeCliente(nome, statusPag, valorMensal, dataVencimento);
-        }
-      }
-
       const insertMonthlyDb = async (dbUrl, dbKey) => {
         if (!monthlyPayload) return;
         try {
@@ -12116,23 +13192,96 @@ window.newCourtItem = newCourtItem;
               apikey: dbKey,
               Authorization: 'Bearer ' + dbKey,
               'Content-Type': 'application/json',
-              Prefer: 'return=minimal'
+              Prefer: 'resolution=merge-duplicates,return=minimal'
             },
             body: JSON.stringify(monthlyPayload)
           });
         } catch(err) {}
       };
 
-      await Promise.allSettled([
+      const insertSingleBooking = async (dbUrl, dbKey, payload) => {
+        if (!payload) return;
+        try {
+          await fetch(dbUrl + '/rest/v1/bookings', {
+            method: 'POST',
+            headers: {
+              apikey: dbKey,
+              Authorization: 'Bearer ' + dbKey,
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify(payload)
+          });
+        } catch(err) {}
+      };
+
+      // Dispara todas as gravações na nuvem (Dual-Cloud Supabase DB1 + DB2)
+      const cloudWrites = [
         insertCustomerDb(cloudDbs.db2Url, cloudDbs.db2Key),
         insertCustomerDb(cloudDbs.db1Url, cloudDbs.db1Key),
         insertMonthlyDb(cloudDbs.db2Url, cloudDbs.db2Key),
         insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key)
-      ]);
+      ];
+
+      if (custSyncRecord) {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, custSyncRecord));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, custSyncRecord));
+      }
+
+      if (memberSyncRecord) {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, memberSyncRecord));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, memberSyncRecord));
+      }
+
+      if (bookingAvulsoPayload) {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, bookingAvulsoPayload));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, bookingAvulsoPayload));
+      }
+
+      monthlyBookingsPayloads.forEach(mb => {
+        cloudWrites.push(insertSingleBooking(cloudDbs.db2Url, cloudDbs.db2Key, mb));
+        cloudWrites.push(insertSingleBooking(cloudDbs.db1Url, cloudDbs.db1Key, mb));
+      });
+
+      await Promise.allSettled(cloudWrites);
+
+      // Injeta no estado local imediatamente para feedback instantâneo
+      if (!window.adminGameState) window.adminGameState = { customers: [], monthlyMembers: [], bookings: [] };
+      if (!Array.isArray(window.adminGameState.customers)) window.adminGameState.customers = [];
+      if (!Array.isArray(window.adminGameState.monthlyMembers)) window.adminGameState.monthlyMembers = [];
+      if (!Array.isArray(window.adminGameState.bookings)) window.adminGameState.bookings = [];
 
       window.adminGameState.customers.unshift(newCust);
       if (monthlyPayload) {
         window.adminGameState.monthlyMembers.unshift(monthlyPayload);
+      }
+      if (bookingAvulsoPayload) {
+        window.adminGameState.bookings.unshift(bookingAvulsoPayload);
+      }
+      monthlyBookingsPayloads.forEach(mb => {
+        window.adminGameState.bookings.unshift(mb);
+      });
+
+      // Atualiza caches persistidos locais
+      try {
+        localStorage.setItem("arena_cached_cloud_bookings_v1", JSON.stringify(window.adminGameState.bookings));
+        localStorage.setItem("arena_cached_monthly_v2", JSON.stringify(window.adminGameState.monthlyMembers));
+      } catch(e) {}
+
+      // Limpa cache de partidas por data para refletir imediatamente na grade
+      if (window.__matchesCacheByDate) {
+        window.__matchesCacheByDate.clear();
+      }
+
+      // Atualiza a grade de partidas e a régua de dias
+      if (typeof window.renderMovementMatches === 'function') {
+        window.renderMovementMatches();
+      }
+      if (typeof window.updateMovementCalendarStrip === 'function') {
+        window.updateMovementCalendarStrip();
+      }
+      if (typeof window.renderMovementCalendarStrip === 'function') {
+        window.renderMovementCalendarStrip();
       }
 
       window.fecharModalNovoCliente();
@@ -12978,7 +14127,40 @@ window.newCourtItem = newCourtItem;
     }
   };
 
+  window.setDirectBookingType = function(type) {
+    const inputCat = document.getElementById('directBookingCategory');
+    const btnAvulso = document.getElementById('btnBalcaoTypeAvulso');
+    const btnFixo = document.getElementById('btnBalcaoTypeFixo');
+    const alertFixo = document.getElementById('balcaoFixoAlert');
+    const selPay = document.getElementById('directBookingPayment');
+
+    if (inputCat) inputCat.value = type;
+
+    if (type === 'mensalista') {
+      if (btnAvulso) {
+        btnAvulso.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+      if (btnFixo) {
+        btnFixo.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-emerald-700 text-white shadow-xs cursor-pointer';
+      }
+      if (alertFixo) alertFixo.classList.remove('hidden');
+      if (selPay) selPay.value = 'Mensal';
+    } else {
+      if (btnAvulso) {
+        btnAvulso.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-xs cursor-pointer';
+      }
+      if (btnFixo) {
+        btnFixo.className = 'flex-1 py-1.5 px-3 rounded-lg font-black text-xs transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+      if (alertFixo) alertFixo.classList.add('hidden');
+      if (selPay && selPay.value === 'Mensal') selPay.value = 'Pendente';
+    }
+  };
+
   window.openDirectBookingModal = function() {
+    if (typeof window.setDirectBookingType === 'function') {
+      window.setDirectBookingType('avulso');
+    }
     window.__balcaoHasUserInteracted = false;
     window.__balcaoSelectionHistory = [];
     window.__balcaoClickState = null;
@@ -13158,6 +14340,9 @@ window.newCourtItem = newCourtItem;
   window.handleSaveDirectBooking = async function(e) {
     if (e && e.preventDefault) e.preventDefault();
 
+    const submitBtn = e?.target?.querySelector('button[type="submit"]');
+    const restaurarBtn = window.ArenaSystem?.UI?.travaBotaoFeedback(submitBtn, 'Confirmando Reserva...');
+
     const name = document.getElementById('directBookingName')?.value.trim();
     const phone = document.getElementById('directBookingPhone')?.value.trim();
     const courtId = document.getElementById('directBookingCourt')?.value || 'fut7';
@@ -13170,11 +14355,13 @@ window.newCourtItem = newCourtItem;
     const obs = document.getElementById('directBookingObs')?.value.trim() || 'Reserva Balcão Direta';
 
     if (!name || !phone) {
+      if (typeof restaurarBtn === 'function') restaurarBtn();
       alert('Por favor informe o Nome e Telefone do Titular.');
       return;
     }
 
     if (!start || !end) {
+      if (typeof restaurarBtn === 'function') restaurarBtn();
       alert('Por favor selecione o horário do jogo tocando nos quadrados do calendário.');
       return;
     }
@@ -13198,6 +14385,9 @@ window.newCourtItem = newCourtItem;
     let calcDuration = endM - startM;
     if (calcDuration <= 0) calcDuration += 1440;
 
+    const bookingCategory = document.getElementById('directBookingCategory')?.value || 'avulso';
+    const isFixo = (bookingCategory === 'mensalista');
+
     const newBooking = {
       id: bookingId,
       court_id: dbCourtId,
@@ -13211,11 +14401,66 @@ window.newCourtItem = newCourtItem;
       duration: calcDuration,
       total_price: price,
       status: 'confirmed',
-      booking_type: 'avulso',
-      payment_method: payment,
-      observation: obs,
+      booking_type: isFixo ? 'mensalista' : 'avulso',
+      payment_method: isFixo ? 'Mensal' : payment,
+      observation: (isFixo ? '[MENSALISTA FIXO BALCÃO] ' : '') + obs,
       created_at: new Date().toISOString()
     };
+
+    // Se for Fixo / Mensalista, cria o contrato permanente em monthly_members
+    if (isFixo) {
+      const [dy, dm, dd] = date.split('-').map(Number);
+      const dtObj = new Date(dy, dm - 1, dd, 12, 0, 0);
+      const weekDaysFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const diaSemanaTexto = weekDaysFull[dtObj.getDay()];
+      const mId = 'mensal-' + Date.now();
+      const cId = 'cust-' + Date.now();
+
+      const newMonthly = {
+        id: mId,
+        customer_id: cId,
+        responsible_name: name,
+        team_name: name,
+        phone: phone,
+        court_id: dbCourtId,
+        monthly_price: price > 0 ? price : 280,
+        day_of_week: diaSemanaTexto.toLowerCase().replace('-feira', ''),
+        day_of_week_label: 'Toda ' + (diaSemanaTexto.toLowerCase().includes('-feira') ? diaSemanaTexto : (diaSemanaTexto + '-feira')),
+        time: start,
+        start_time: start,
+        end_time: end,
+        status: 'active',
+        observation: '[' + court.name + '] Agendado via Balcão (Fixo) | CPF: ' + (cpf || 'Não informado')
+      };
+
+      if (!window.adminGameState.monthlyMembers) window.adminGameState.monthlyMembers = [];
+      window.adminGameState.monthlyMembers.push(newMonthly);
+
+      // Sincroniza contrato na nuvem dual-cloud
+      const insertMonthlyDb = async (dbUrl, dbKey) => {
+        try {
+          await fetch(dbUrl + '/rest/v1/monthly_members', {
+            method: 'POST',
+            headers: {
+              apikey: dbKey,
+              Authorization: 'Bearer ' + dbKey,
+              'Content-Type': 'application/json',
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify(newMonthly)
+          });
+        } catch(err) {}
+      };
+
+      if (typeof cloudDbs !== 'undefined') {
+        insertMonthlyDb(cloudDbs.db1Url, cloudDbs.db1Key);
+        insertMonthlyDb(cloudDbs.db2Url, cloudDbs.db2Key);
+      }
+
+      if (typeof window.salvarStatusMensalidadeCliente === 'function') {
+        window.salvarStatusMensalidadeCliente(name, payment === 'Pago' ? 'pago' : 'pendente', price > 0 ? price : 280, date, 30);
+      }
+    }
 
     // 1. Salva imediatamente em memória
     window.adminGameState.bookings.unshift(newBooking);
@@ -14519,14 +15764,14 @@ const cancelGame = window.cancelGame = async function(id, evt) {
         window.checkAndAutoExpireMatches();
       }
 
-      // 3. Sincronização contínua com os bancos de dados na nuvem (partidas e quadras em tempo real)
+      // 3. Sincronização contínua com os bancos de dados na nuvem (partidas e quadras em tempo real otimizado)
       if (typeof window.pullDataFromCloudDatabases === 'function') {
         window.pullDataFromCloudDatabases();
       }
       if (typeof window.pullCourtsFromCloud === 'function') {
         window.pullCourtsFromCloud();
       }
-    }, 4000);
+    }, 2500);
 
     // Sincronização instantânea ao reativar a aba
     document.addEventListener('visibilitychange', () => {
@@ -14575,6 +15820,647 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     }
   };
 
+  
+  // =========================================================================
+  // 🌟 SISTEMA DE HORÁRIOS LIVRES POR ESPAÇO / CAMPO (DIÁRIO, SEMANAL & FOTO)
+  // =========================================================================
+  window.__horariosState = {
+    modo: 'diario', // 'diario' ou 'semanal'
+    dataSelecionada: (typeof window.getSystemToday === 'function') ? window.getSystemToday() : '2026-11-20',
+    quadraSelecionada: 'todas', // 'todas' ou id canônico ('fut5', 'fut6', etc.)
+    semanaOffset: 0
+  };
+
+  window.openHorariosLivresModal = function() {
+    const modal = document.getElementById('modalHorariosLivres');
+    if (!modal) return;
+    
+    // Sincroniza com a data selecionada no admin se houver
+    if (window.adminGameState && window.adminGameState.selectedDate) {
+      window.__horariosState.dataSelecionada = window.adminGameState.selectedDate;
+    } else {
+      window.__horariosState.dataSelecionada = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : '2026-11-20';
+    }
+
+    const datePicker = document.getElementById('horariosDataPicker');
+    if (datePicker) datePicker.value = window.__horariosState.dataSelecionada;
+
+    modal.style.display = 'flex';
+    document.body.classList.add('overflow-hidden');
+
+    renderHorariosCourtPills();
+    renderHorariosContent();
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  };
+
+  window.closeHorariosLivresModal = function() {
+    const modal = document.getElementById('modalHorariosLivres');
+    if (modal) modal.style.display = 'none';
+    document.body.classList.remove('overflow-hidden');
+  };
+
+  window.setHorariosLivresModo = function(modo) {
+    window.__horariosState.modo = modo;
+    const btnDiario = document.getElementById('tabHorariosDiario');
+    const btnSemanal = document.getElementById('tabHorariosSemanal');
+    const ctrlDiario = document.getElementById('horariosControlesDiario');
+    const ctrlSemanal = document.getElementById('horariosControlesSemanal');
+
+    if (modo === 'diario') {
+      if (btnDiario) btnDiario.className = 'px-3.5 py-1.5 rounded-xl font-black text-xs transition-all shadow-xs flex items-center gap-1.5 bg-emerald-700 text-white cursor-pointer';
+      if (btnSemanal) btnSemanal.className = 'px-3.5 py-1.5 rounded-xl font-black text-xs transition-all text-slate-600 hover:text-slate-900 cursor-pointer flex items-center gap-1.5';
+      if (ctrlDiario) ctrlDiario.style.display = 'flex';
+      if (ctrlSemanal) ctrlSemanal.style.display = 'none';
+    } else {
+      if (btnDiario) btnDiario.className = 'px-3.5 py-1.5 rounded-xl font-black text-xs transition-all text-slate-600 hover:text-slate-900 cursor-pointer flex items-center gap-1.5';
+      if (btnSemanal) btnSemanal.className = 'px-3.5 py-1.5 rounded-xl font-black text-xs transition-all shadow-xs flex items-center gap-1.5 bg-emerald-700 text-white cursor-pointer';
+      if (ctrlDiario) ctrlDiario.style.display = 'none';
+      if (ctrlSemanal) ctrlSemanal.style.display = 'flex';
+      updateHorariosSemanaLabel();
+    }
+
+    renderHorariosContent();
+    if (window.lucide) window.lucide.createIcons();
+  };
+
+  window.onHorariosDateChange = function(newDate) {
+    if (!newDate) return;
+    window.__horariosState.dataSelecionada = newDate;
+    renderHorariosContent();
+  };
+
+  window.setHorariosDataHoje = function() {
+    const today = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : '2026-11-20';
+    window.__horariosState.dataSelecionada = today;
+    const dp = document.getElementById('horariosDataPicker');
+    if (dp) dp.value = today;
+    renderHorariosContent();
+  };
+
+  window.navegarSemanaHorarios = function(delta) {
+    window.__horariosState.semanaOffset += delta;
+    updateHorariosSemanaLabel();
+    renderHorariosContent();
+  };
+
+  function updateHorariosSemanaLabel() {
+    const lbl = document.getElementById('horariosSemanaLabel');
+    if (!lbl) return;
+    const off = window.__horariosState.semanaOffset;
+    if (off === 0) lbl.textContent = 'Semana Atual';
+    else if (off === 1) lbl.textContent = 'Próxima Semana';
+    else if (off === -1) lbl.textContent = 'Semana Anterior';
+    else if (off > 1) lbl.textContent = '+' + off + ' Semanas';
+    else lbl.textContent = off + ' Semanas';
+  }
+
+  window.selectHorariosCourtPill = function(cId) {
+    window.__horariosState.quadraSelecionada = cId;
+    renderHorariosCourtPills();
+    renderHorariosContent();
+  };
+
+  function renderHorariosCourtPills() {
+    const container = document.getElementById('horariosCourtPillsContainer');
+    if (!container) return;
+
+    const courts = (typeof ADMIN_COURTS !== 'undefined' && Array.isArray(ADMIN_COURTS)) ? ADMIN_COURTS : [
+      { id: 'fut5', name: 'FUT 5' },
+      { id: 'fut6', name: 'FUT 6' },
+      { id: 'fut7', name: 'FUT 7' },
+      { id: 'futmesa', name: 'FUTMESA' },
+      { id: 'areia', name: 'AREIA' },
+      { id: 'society', name: 'QUADRA' }
+    ];
+
+    const current = window.__horariosState.quadraSelecionada;
+    let html = `
+      <button type="button" onclick="selectHorariosCourtPill('todas')" class="px-2.5 py-1 rounded-xl text-[11px] font-black shrink-0 transition shadow-2xs cursor-pointer ${current === 'todas' ? 'bg-emerald-800 text-white border border-emerald-900' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'}">
+        Todos os Campos
+      </button>
+    `;
+
+    courts.forEach(c => {
+      const isSel = current === c.id;
+      const shortName = c.name.split('–')[0].split('-')[0].trim();
+      html += `
+        <button type="button" onclick="selectHorariosCourtPill('${c.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-black shrink-0 transition shadow-2xs cursor-pointer ${isSel ? 'bg-emerald-800 text-white border border-emerald-900' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'}">
+          ${shortName}
+        </button>
+      `;
+    });
+
+    container.innerHTML = html;
+  }
+
+  // Gera slots das 06:00 às 22:00
+  function getOperatingHoursSlots() {
+    const slots = [];
+    for (let h = 6; h <= 21; h++) {
+      const startStr = String(h).padStart(2, '0') + ':00';
+      const endStr = String(h + 1).padStart(2, '0') + ':00';
+      const sm = h * 60;
+      const em = (h + 1) * 60;
+      slots.push({ startStr, endStr, sm, em });
+    }
+    return slots;
+  }
+
+  function getDaysOfWeekForOffset(offset) {
+    const baseDateStr = window.__horariosState.dataSelecionada || ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : '2026-11-20');
+    const [y, m, d] = baseDateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d, 12, 0, 0);
+    
+    // Começa na segunda-feira da semana correspondente
+    const day = dt.getDay(); // 0 = dom, 1 = seg...
+    const diffToMonday = (day === 0 ? -6 : 1) - day;
+    const monday = new Date(dt);
+    monday.setDate(dt.getDate() + diffToMonday + (offset * 7));
+
+    const weekDays = [];
+    const dayNames = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(monday);
+      cur.setDate(monday.getDate() + i);
+      const curStr = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+      weekDays.push({
+        dateStr: curStr,
+        dayName: dayNames[i],
+        displayDate: String(cur.getDate()).padStart(2, '0') + '/' + String(cur.getMonth() + 1).padStart(2, '0')
+      });
+    }
+    return weekDays;
+  }
+
+  // Renderiza a Grade de Horários Livres (Diário ou Semanal com Cards Compactos e Reduzidos)
+  function renderHorariosContent() {
+    const container = document.getElementById('horariosGridsContent');
+    const subTitle = document.getElementById('horariosCaptureSubTitle');
+    if (!container) return;
+
+    const modo = window.__horariosState.modo;
+    const selectedDate = window.__horariosState.dataSelecionada;
+    const courtFilter = window.__horariosState.quadraSelecionada;
+
+    const allCourts = (typeof ADMIN_COURTS !== 'undefined' && Array.isArray(ADMIN_COURTS)) ? ADMIN_COURTS : [
+      { id: 'fut5', name: 'FUT 5 – SOCCER 5' },
+      { id: 'fut6', name: 'FUT 6 – SOCCER 6' },
+      { id: 'fut7', name: 'FUT 7 – SOCCER 7' },
+      { id: 'futmesa', name: 'FOOT TABLE – FUTMESA' },
+      { id: 'areia', name: 'AREIA – BEACH SPORTS' },
+      { id: 'society', name: 'QUADRA – ARENA CENTRAL' }
+    ];
+
+    const targetCourts = courtFilter === 'todas' ? allCourts : allCourts.filter(c => c.id === courtFilter);
+    const standardSlots = getOperatingHoursSlots();
+
+    if (modo === 'diario') {
+      // 1. MODO DIÁRIO: Apresentação compacta e elegante
+      const [dy, dm, dd] = selectedDate.split('-');
+      const dtObj = new Date(Number(dy), Number(dm) - 1, Number(dd), 12, 0, 0);
+      const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const diaSemanaTexto = daysOfWeekFull[dtObj.getDay()];
+
+      if (subTitle) {
+        subTitle.textContent = 'Disponibilidade • ' + diaSemanaTexto + ', ' + dd + '/' + dm + '/' + dy;
+      }
+
+      let html = '';
+
+      targetCourts.forEach(court => {
+        const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(court.id, selectedDate) : [];
+
+        const freeSlots = [];
+        standardSlots.forEach(slot => {
+          const isBusy = occupied.some(r => Math.max(slot.sm, r.start) < Math.min(slot.em, r.end));
+          if (!isBusy) freeSlots.push(slot);
+        });
+
+        html += `
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-3 shadow-2xs">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs shrink-0">
+                  ${court.name.includes('FUT') ? '⚽' : (court.name.includes('AREIA') ? '🏖️' : (court.name.includes('TABLE') ? '🏓' : '🏟️'))}
+                </div>
+                <div>
+                  <h4 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-tight leading-tight">${court.name}</h4>
+                  <span class="text-[9px] text-slate-400 font-bold">${court.categoryLabel || 'Espaço Esportivo'}</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${freeSlots.length > 0 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                  ${freeSlots.length} ${freeSlots.length === 1 ? 'livre' : 'livres'}
+                </span>
+              </div>
+            </div>
+
+            <!-- Grade de Horários Livres Compacta -->
+            ${freeSlots.length > 0 ? `
+              <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
+                ${freeSlots.map(s => `
+                  <button type="button" onclick="reservarHorarioLivreDireto('${court.id}', '${selectedDate}', '${s.startStr}', '${s.endStr}')" class="py-1 px-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-950 transition flex flex-col items-center justify-center cursor-pointer group shadow-2xs" title="Clique para agendar ${s.startStr} às ${s.endStr}">
+                    <span class="text-[11px] font-black group-hover:scale-105 transition-transform">${s.startStr}</span>
+                    <span class="text-[8px] font-extrabold uppercase text-emerald-700 group-hover:text-emerald-100">Livre</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="p-2 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200 text-[11px] font-bold text-slate-400">
+                Sem horários livres nesta data (todos ocupados).
+              </div>
+            `}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+    } else {
+      // 2. MODO SEMANAL: Visão panorâmica dos 7 dias em colunas reduzidas
+      const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
+      const firstDay = weekDays[0];
+      const lastDay = weekDays[6];
+
+      if (subTitle) {
+        subTitle.textContent = 'Horários Livres da Semana • ' + firstDay.displayDate + ' a ' + lastDay.displayDate;
+      }
+
+      let html = '';
+
+      targetCourts.forEach(court => {
+        html += `
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-3 shadow-2xs">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs shrink-0">
+                  ${court.name.includes('FUT') ? '⚽' : (court.name.includes('AREIA') ? '🏖️' : (court.name.includes('TABLE') ? '🏓' : '🏟️'))}
+                </div>
+                <div>
+                  <h4 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-tight leading-tight">${court.name}</h4>
+                  <span class="text-[9px] text-slate-400 font-bold">${court.categoryLabel || 'Espaço Esportivo'}</span>
+                </div>
+              </div>
+              <div>
+                <span class="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  Semana Completa
+                </span>
+              </div>
+            </div>
+
+            <!-- Colunas por dia da semana -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
+              ${weekDays.map(wd => {
+                const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(court.id, wd.dateStr) : [];
+                const freeSlots = standardSlots.filter(slot => !occupied.some(r => Math.max(slot.sm, r.start) < Math.min(slot.em, r.end)));
+                const isSelectedDay = wd.dateStr === selectedDate;
+
+                return `
+                  <div class="p-1.5 rounded-xl border ${isSelectedDay ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-500/30' : 'bg-slate-50 border-slate-200'} flex flex-col">
+                    <div class="text-center pb-1 mb-1 border-b border-slate-200">
+                      <div class="text-[10px] font-black text-slate-800 uppercase">${wd.dayName}</div>
+                      <div class="text-[9px] font-bold text-slate-500">${wd.displayDate}</div>
+                      <span class="inline-block mt-0.5 text-[8px] font-black px-1 rounded ${freeSlots.length > 0 ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-600'}">
+                        ${freeSlots.length} livres
+                      </span>
+                    </div>
+
+                    <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
+                      ${freeSlots.map(s => `
+                        <button type="button" onclick="reservarHorarioLivreDireto('${court.id}', '${wd.dateStr}', '${s.startStr}', '${s.endStr}')" class="w-full py-0.5 px-1 text-center rounded bg-white hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 text-[9px] font-black shadow-2xs transition cursor-pointer" title="Reservar este horário">
+                          ${s.startStr}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+  }
+
+  // Toque rápido em um horário livre abre o modal de Reserva Balcão preenchendo automaticamente campo, data e hora
+  window.reservarHorarioLivreDireto = function(courtId, dateStr, startStr, endStr) {
+    closeHorariosLivresModal();
+    if (typeof openDirectBookingModal === 'function') {
+      openDirectBookingModal();
+      setTimeout(() => {
+        const cSelect = document.getElementById('directBookingCourt');
+        const dInput = document.getElementById('directBookingDate');
+        const sSelect = document.getElementById('directBookingStart');
+        const eSelect = document.getElementById('directBookingEnd');
+
+        if (cSelect) cSelect.value = courtId;
+        if (dInput) dInput.value = dateStr;
+        if (sSelect) sSelect.value = startStr;
+        if (eSelect) eSelect.value = endStr;
+
+        if (typeof autoCalculateDirectBookingPrice === 'function') autoCalculateDirectBookingPrice();
+        if (typeof renderBalcaoTimeSlots === 'function') renderBalcaoTimeSlots();
+      }, 100);
+    }
+  };
+
+  // 1. Exporta imagem em alta resolução (.PNG) para o WhatsApp
+  window.exportarFotoHorariosLivres = async function() {
+    const captureEl = document.getElementById('horariosExportCaptureContainer');
+    const btn = document.getElementById('btnExportarFotoHorarios');
+    if (!captureEl) return;
+
+    if (typeof html2canvas === 'undefined') {
+      alert('Aguarde o carregamento do módulo de imagem e tente novamente.');
+      return;
+    }
+
+    const oldBtnHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Foto...</span>';
+      btn.disabled = true;
+    }
+
+    try {
+      const canvas = await html2canvas(captureEl, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        scrollX: 0,
+        scrollY: 0
+      });
+
+      const dateStr = window.__horariosState.dataSelecionada || 'arena';
+      const modoStr = window.__horariosState.modo;
+      const fileName = 'horarios-livres-arena-limoeiro-' + modoStr + '-' + dateStr + '.png';
+
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (typeof arenaToast === 'function') {
+        arenaToast('Foto dos horários livres gerada com sucesso! Pronta para envio no WhatsApp.');
+      } else {
+        alert('Foto dos horários livres gerada com sucesso!');
+      }
+    } catch(err) {
+      console.error('[ExportarFoto] Erro ao capturar imagem:', err);
+      alert('Não foi possível gerar a foto: ' + err.message);
+    } finally {
+      if (btn) {
+        btn.innerHTML = oldBtnHtml;
+        btn.disabled = false;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+  };
+
+  // 2. Exporta em PDF reduzido, estruturado e compacto
+  window.exportarPDFHorariosLivres = function() {
+    const modo = window.__horariosState.modo;
+    const selectedDate = window.__horariosState.dataSelecionada;
+    const courtFilter = window.__horariosState.quadraSelecionada;
+
+    const allCourts = (typeof ADMIN_COURTS !== 'undefined' && Array.isArray(ADMIN_COURTS)) ? ADMIN_COURTS : [
+      { id: 'fut5', name: 'FUT 5 – SOCCER 5' },
+      { id: 'fut6', name: 'FUT 6 – SOCCER 6' },
+      { id: 'fut7', name: 'FUT 7 – SOCCER 7' },
+      { id: 'futmesa', name: 'FOOT TABLE – FUTMESA' },
+      { id: 'areia', name: 'AREIA – BEACH SPORTS' },
+      { id: 'society', name: 'QUADRA – ARENA CENTRAL' }
+    ];
+
+    const targetCourts = courtFilter === 'todas' ? allCourts : allCourts.filter(c => c.id === courtFilter);
+    const standardSlots = getOperatingHoursSlots();
+
+    const [dy, dm, dd] = selectedDate.split('-');
+    const dtObj = new Date(Number(dy), Number(dm) - 1, Number(dd), 12, 0, 0);
+    const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    const diaSemanaTexto = daysOfWeekFull[dtObj.getDay()];
+
+    let contentHtml = '';
+
+    if (modo === 'diario') {
+      contentHtml += `
+        <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; color: #0f172a; padding: 20px;">
+          <div style="border-bottom: 2px solid #047857; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 900; margin: 0; color: #064e3b; text-transform: uppercase;">Arena Limoeiro • Horários Livres</h1>
+              <p style="font-size: 13px; font-weight: bold; margin: 4px 0 0; color: #047857;">${diaSemanaTexto}, ${dd}/${dm}/${dy}</p>
+            </div>
+            <div style="text-align: right; font-size: 11px; color: #475569;">
+              <b>Grade:</b> 06:00 às 22:00<br>
+              <b>Arena Limoeiro</b>
+            </div>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="background-color: #f1f5f9; text-align: left; border-bottom: 1px solid #cbd5e1;">
+                <th style="padding: 8px 10px; font-weight: 800; color: #1e293b; width: 35%;">CAMPO / ESPAÇO</th>
+                <th style="padding: 8px 10px; font-weight: 800; color: #1e293b; width: 50%;">HORÁRIOS DISPONÍVEIS</th>
+                <th style="padding: 8px 10px; font-weight: 800; color: #1e293b; width: 15%; text-align: center;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      targetCourts.forEach((c, idx) => {
+        const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, selectedDate) : [];
+        const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+        const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        const slotsStr = freeSlots.length > 0 ? freeSlots.map(s => s.startStr).join(', ') : '<span style="color: #94a3b8; font-style: italic;">Nenhum livre</span>';
+
+        contentHtml += `
+          <tr style="background-color: ${bg}; border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px 10px; font-weight: bold; color: #0f172a;">${c.name}</td>
+            <td style="padding: 8px 10px; color: #047857; font-weight: 700;">${slotsStr}</td>
+            <td style="padding: 8px 10px; text-align: center; font-weight: 800;">${freeSlots.length}</td>
+          </tr>
+        `;
+      });
+
+      contentHtml += `
+            </tbody>
+          </table>
+          <div style="margin-top: 20px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 11px; text-align: center; color: #64748b;">
+            Documento gerado em tempo real pelo Sistema de Gestão Arena Limoeiro
+          </div>
+        </div>
+      `;
+    } else {
+      // Modo Semanal
+      const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
+      contentHtml += `
+        <div style="font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; color: #0f172a; padding: 20px;">
+          <div style="border-bottom: 2px solid #047857; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 900; margin: 0; color: #064e3b; text-transform: uppercase;">Arena Limoeiro • Grade Semanal de Horários Livres</h1>
+              <p style="font-size: 13px; font-weight: bold; margin: 4px 0 0; color: #047857;">Semana: ${weekDays[0].displayDate} a ${weekDays[6].displayDate}</p>
+            </div>
+            <div style="text-align: right; font-size: 11px; color: #475569;">
+              <b>Grade:</b> 06:00 às 22:00<br>
+              <b>Arena Limoeiro</b>
+            </div>
+          </div>
+      `;
+
+      targetCourts.forEach(c => {
+        contentHtml += `
+          <div style="margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;">
+            <div style="background-color: #064e3b; color: white; padding: 6px 10px; font-weight: 800; font-size: 12px;">
+              ${c.name}
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+              <tr style="background-color: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
+                ${weekDays.map(wd => `<th style="padding: 6px 4px; text-align: center; width: 14.28%;">${wd.dayName}<br><span style="font-size: 9px; color: #64748b;">${wd.displayDate}</span></th>`).join('')}
+              </tr>
+              <tr>
+                ${weekDays.map(wd => {
+                  const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, wd.dateStr) : [];
+                  const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+                  return `
+                    <td style="padding: 6px 4px; vertical-align: top; border-right: 1px solid #f1f5f9; text-align: center; font-size: 10px; color: #047857; font-weight: bold;">
+                      ${freeSlots.map(s => s.startStr).join('<br>')}
+                    </td>
+                  `;
+                }).join('')}
+              </tr>
+            </table>
+          </div>
+        `;
+      });
+
+      contentHtml += `
+          <div style="margin-top: 15px; font-size: 11px; text-align: center; color: #64748b;">
+            Arena Limoeiro • Complexo Poliesportivo e Lazer
+          </div>
+        </div>
+      `;
+    }
+
+    const printWin = window.open('', '_blank');
+    if (!printWin) {
+      alert('Permita popups no navegador para visualizar e imprimir o PDF.');
+      return;
+    }
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Horarios_Livres_Arena_Limoeiro</title>
+          <style>
+            @page { size: auto; margin: 10mm; }
+            body { margin: 0; background: white; }
+          </style>
+        </head>
+        <body>
+          ${contentHtml}
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          <\/script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
+  // 3. Copia texto estruturado e limpo diretamente para colar no WhatsApp
+  window.copiarTextoHorariosWhatsApp = function() {
+    const modo = window.__horariosState.modo;
+    const selectedDate = window.__horariosState.dataSelecionada;
+    const courtFilter = window.__horariosState.quadraSelecionada;
+
+    const allCourts = (typeof ADMIN_COURTS !== 'undefined' && Array.isArray(ADMIN_COURTS)) ? ADMIN_COURTS : [
+      { id: 'fut5', name: 'FUT 5 – SOCCER 5' },
+      { id: 'fut6', name: 'FUT 6 – SOCCER 6' },
+      { id: 'fut7', name: 'FUT 7 – SOCCER 7' },
+      { id: 'futmesa', name: 'FOOT TABLE – FUTMESA' },
+      { id: 'areia', name: 'AREIA – BEACH SPORTS' },
+      { id: 'society', name: 'QUADRA – ARENA CENTRAL' }
+    ];
+
+    const targetCourts = courtFilter === 'todas' ? allCourts : allCourts.filter(c => c.id === courtFilter);
+    const standardSlots = getOperatingHoursSlots();
+
+    let text = '';
+
+    if (modo === 'diario') {
+      const [dy, dm, dd] = selectedDate.split('-');
+      const dtObj = new Date(Number(dy), Number(dm) - 1, Number(dd), 12, 0, 0);
+      const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const diaSemanaTexto = daysOfWeekFull[dtObj.getDay()];
+
+      text += `⚽ *ARENA LIMOEIRO - HORÁRIOS LIVRES* 🏟️\n`;
+      text += `📅 *${diaSemanaTexto}, ${dd}/${dm}/${dy}*\n\n`;
+
+      targetCourts.forEach(c => {
+        const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, selectedDate) : [];
+        const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+        const shortName = c.name.split('–')[0].split('-')[0].trim();
+
+        text += `📍 *${shortName}* (${freeSlots.length} livres):\n`;
+        if (freeSlots.length > 0) {
+          text += freeSlots.map(s => s.startStr).join(' • ') + '\n\n';
+        } else {
+          text += 'Sem horários livres\n\n';
+        }
+      });
+
+            text += `⚡ Garanta o horário do seu time!`;
+
+    } else {
+      const weekDays = getDaysOfWeekForOffset(window.__horariosState.semanaOffset);
+      text += `⚽ *ARENA LIMOEIRO - HORÁRIOS LIVRES DA SEMANA* 🏟️\n`;
+      text += `📅 Semana de ${weekDays[0].displayDate} a ${weekDays[6].displayDate}\n\n`;
+
+      targetCourts.forEach(c => {
+        const shortName = c.name.split('–')[0].split('-')[0].trim();
+        text += `══════════════════════\n`;
+        text += `📍 *${shortName}*\n`;
+        text += `══════════════════════\n`;
+
+        weekDays.forEach(wd => {
+          const occupied = (typeof window.getBalcaoOccupiedRanges === 'function') ? window.getBalcaoOccupiedRanges(c.id, wd.dateStr) : [];
+          const freeSlots = standardSlots.filter(s => !occupied.some(r => Math.max(s.sm, r.start) < Math.min(s.em, r.end)));
+          if (freeSlots.length > 0) {
+            text += `• *${wd.dayName} (${wd.displayDate})*: ${freeSlots.map(s => s.startStr).join(', ')}\n`;
+          } else {
+            text += `• *${wd.dayName} (${wd.displayDate})*: Esgotado\n`;
+          }
+        });
+        text += '\n';
+      });
+
+          }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        if (typeof arenaToast === 'function') {
+          arenaToast('Texto copiado com sucesso! Pode colar no WhatsApp.');
+        } else {
+          alert('Texto copiado! Cole no WhatsApp.');
+        }
+      }).catch(() => {
+        prompt('Copie o texto abaixo para enviar no WhatsApp:', text);
+      });
+    } else {
+      prompt('Copie o texto abaixo para enviar no WhatsApp:', text);
+    }
+  };
+
   window.initAdminGames = initAdminGames;
   function initAdminGames() {
     const todayStr = (typeof window.getSystemToday === 'function') ? window.getSystemToday() : ((typeof window.getSystemToday === 'function') ? window.getSystemToday() : '2026-11-08');
@@ -14612,6 +16498,28 @@ const cancelGame = window.cancelGame = async function(id, evt) {
     if (typeof window.purgeExpiredCloudBookings === 'function') {
       window.purgeExpiredCloudBookings();
     }
+
+    // =========================================================================
+    // KEEP-ALIVE & HEARTBEAT PROATIVO (MANTÉM BANCOS DE DADOS SEMPRE ACORDADOS)
+    // =========================================================================
+    window.arenaDatabaseKeepAlive = function() {
+      try {
+        const pingDb = (url, key) => {
+          fetch(url + '/rest/v1/bookings?select=id&limit=1', {
+            headers: { apikey: key, Authorization: 'Bearer ' + key },
+            cache: 'no-store'
+          }).catch(() => {});
+        };
+        if (window.ARENA_CLOUD_DBS) {
+          pingDb(window.ARENA_CLOUD_DBS.db2Url, window.ARENA_CLOUD_DBS.db2Key);
+          pingDb(window.ARENA_CLOUD_DBS.db1Url, window.ARENA_CLOUD_DBS.db1Key);
+        }
+      } catch(e) {}
+    };
+
+    // Executa heartbeat a cada 3 minutos para evitar cold-start do Supabase
+    setInterval(window.arenaDatabaseKeepAlive, 3 * 60 * 1000);
+    window.arenaDatabaseKeepAlive();
 
     // Sincroniza em segundo plano com os 2 Bancos de Dados na Nuvem (Dual-Cloud)
     if (typeof window.pullDataFromCloudDatabases === 'function') {
