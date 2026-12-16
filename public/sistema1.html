@@ -12128,7 +12128,7 @@ window.newCourtItem = newCourtItem;
       const safeName = encodeURIComponent(c.name);
 
       html += `
-        <tr class="hover:bg-slate-50/80 transition group">
+        <tr class="bg-white hover:bg-emerald-50/30 border border-slate-200 rounded-xl shadow-2xs transition group relative">
           <td class="py-3.5 px-4 font-bold text-slate-900 align-middle">
             <div class="text-sm font-bold text-slate-900">${c.name}</div>
             ${isMensalista && c.horarioFixo ? `<div class="text-[11px] text-slate-400 font-normal whitespace-nowrap mt-0.5">${c.horarioFixo}</div>` : ''}
@@ -12155,8 +12155,8 @@ window.newCourtItem = newCourtItem;
             <div>${c.matches} ${c.matches === 1 ? 'partida' : 'partidas'}</div>
             ${isMensalista ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${c.partidasContratadas || 4} no mês</div>` : ''}
           </td>
-          <td class="py-3.5 px-4 text-right align-middle whitespace-nowrap">
-            <button type="button" onclick="window.abrirModalGerenciarCliente('${safeName}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-900 text-slate-700 hover:text-white border border-slate-200 hover:border-slate-900 shadow-2xs transition cursor-pointer whitespace-nowrap">
+          <td class="py-3.5 px-4 text-right align-middle whitespace-nowrap sticky right-0 z-10 bg-white/95 backdrop-blur-xs shadow-[-6px_0_12px_-6px_rgba(15,23,42,0.12)]">
+            <button type="button" onclick="window.abrirModalGerenciarCliente('${safeName}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0B3B24] hover:bg-[#145335] text-white border border-emerald-700/40 shadow-sm transition cursor-pointer whitespace-nowrap">
               <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
               <span>Gerenciar</span>
             </button>
