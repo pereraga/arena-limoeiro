@@ -5455,193 +5455,341 @@ window.newCourtItem = newCourtItem;
 
 
 <!-- ========================================================================= -->
-<!-- MODAL DE GERENCIAMENTO / AJUSTE DE CLIENTE & CONTATO (PADRÃO ARENA)      -->
+<!-- MODAL DE GERENCIAMENTO / AJUSTE DE CLIENTE & CONTATO (WIDESCREEN)        -->
 <!-- ========================================================================= -->
-<div id="modalGerenciarCliente" style="display:none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fade-in">
-  <div class="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[92vh]">
-    
-    <!-- Cabeçalho do Modal -->
-    <div class="bg-[#042f1e] text-white p-5 flex items-center justify-between">
-      <div class="flex items-center space-x-3">
-        <div id="modalGerenciarAvatar" class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-[#00d672] font-black text-base">
-          D
+<div id="modalGerenciarCliente" style="display:none;" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+  <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80 flex flex-col max-h-[98vh] sm:scale-[0.90] sm:origin-center">
+
+    <!-- Topbar Superior -->
+    <header class="bg-gradient-to-r from-[#072B19] via-[#0B3B24] to-[#115233] px-5 sm:px-6 py-3.5 flex items-center justify-between text-white shrink-0">
+      <div class="flex items-center gap-3">
+        <div id="modalGerenciarAvatar" class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-sm border border-emerald-400/30 flex items-center justify-center text-lg font-extrabold text-emerald-300 shadow-lg">
+          J
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h3 id="modalGerenciarTitulo" class="text-base font-black tracking-tight uppercase text-white">Gerenciar Cliente</h3>
-            <span id="modalGerenciarBadgeCat" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="modalGerenciarTitulo" class="text-base sm:text-lg font-extrabold tracking-tight uppercase text-white">Gerenciar Cliente</h3>
+            <span id="modalGerenciarBadgeCat" class="px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
               Mensalista
             </span>
           </div>
-          <p class="text-xs text-emerald-300 font-medium">Ajuste de cadastro, contatos, categoria e horários fixos</p>
+          <p class="text-xs text-emerald-100/75 mt-0.5 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Arena Limoeiro • Painel de Cadastro & Contrato Fixo
+          </p>
         </div>
       </div>
-      <button type="button" onclick="window.fecharModalGerenciarCliente()" class="text-emerald-300 hover:text-white p-1 cursor-pointer">
-        <i data-lucide="x" class="w-6 h-6"></i>
-      </button>
-    </div>
 
-    <!-- Formulário do Modal -->
-    <form onsubmit="window.handleSalvarClienteModal(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+      <button type="button" onclick="window.fecharModalGerenciarCliente()" title="Fechar"
+        class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-emerald-100 transition-all cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Conteúdo em Grid Assimétrico -->
+    <form id="formGerenciarCliente" onsubmit="window.handleSalvarClienteModal(event)" class="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/70">
       <input type="hidden" id="modalGerenciarId" />
       <input type="hidden" id="modalGerenciarOrigem" />
       <input type="hidden" id="modalGerenciarMonthlyId" />
 
-      <!-- Bloco 1: Dados Pessoais / Cadastrais -->
-      <div>
-        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-          <i data-lucide="user-cog" class="w-3.5 h-3.5 text-slate-500"></i>
-          <span>Dados Cadastrais & Contatos</span>
-        </h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome Completo *</label>
-            <input type="text" id="modalGerenciarNome" required
-                   class="w-full py-1 px-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-[10.5px] font-bold text-slate-600 uppercase mb-0.5">WhatsApp / Telefone *</label>
-            <input type="tel" id="modalGerenciarTelefone" required placeholder="(81) 9.9999-9999"
-                   class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">CPF (Documento)</label>
-            <input type="text" id="modalGerenciarCpf" placeholder="000.000.000-00"
-                   class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Partidas Registradas</label>
-            <input type="number" id="modalGerenciarPartidas" min="0" max="999"
-                   class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
-            <span class="text-[10px] text-slate-400">Total de partidas registradas no histórico</span>
-          </div>
-        </div>
-      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
 
-      <!-- Bloco 2: Categoria (Mensalista ou Avulso) -->
-      <div class="pt-2 border-t border-slate-100">
-        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Categoria do Cliente</label>
-        <select id="modalGerenciarCategoria" onchange="window.toggleModalGerenciarCamposMensalista()"
-                class="w-full py-1 px-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none cursor-pointer">
-          <option value="Mensalista">Mensalista (Horário Fixo em Contrato)</option>
-          <option value="Avulso">Avulso (Pagamento por Partida / Balcão)</option>
-        </select>
-      </div>
+        <!-- COLUNA ESQUERDA (5 cols): Perfil & Modalidade -->
+        <div class="lg:col-span-5 space-y-3.5">
 
-      <!-- Bloco 3: Configuração Específica de Mensalista (Status / Mensalidade & Pagamento) -->
-      <div id="modalGerenciarBoxMensalista" class="p-4 bg-purple-50/70 border border-purple-200/80 rounded-2xl space-y-3.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-purple-950 flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
-            Contrato de Horário Fixo / Mensalidade
-          </span>
-          <span id="modalGerenciarStatusTag" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
-            ● Em dia
-          </span>
-        </div>
+          <!-- Card Perfil -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Identificação</span>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200/70">Cadastro Arena</span>
+            </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Valor da Mensalidade (R$)</label>
-            <div class="relative">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-purple-400">R$</span>
-              <input type="number" id="modalGerenciarValorMensal" step="0.01" placeholder="280.00"
-                     class="w-full pl-9 pr-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none">
+            <!-- Nome -->
+            <div>
+              <label for="modalGerenciarNome" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Nome Completo / Apelido <span class="text-red-500">*</span>
+              </label>
+              <input type="text" id="modalGerenciarNome" required
+                oninput="const t=document.getElementById('modalGerenciarTitulo'), a=document.getElementById('modalGerenciarAvatar'); if(t) t.textContent=(this.value.trim()||'NOVO CLIENTE').toUpperCase(); if(a) a.textContent=this.value.trim()?this.value.trim().charAt(0).toUpperCase():'?';"
+                class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24] transition-all" />
+            </div>
+
+            <!-- WhatsApp -->
+            <div>
+              <label for="modalGerenciarTelefone" class="block text-xs font-bold text-slate-700 mb-1.5">
+                WhatsApp / Telefone <span class="text-red-500">*</span>
+              </label>
+              <div class="flex gap-2">
+                <input type="tel" id="modalGerenciarTelefone" required placeholder="(81) 9.9999-9999"
+                  oninput="const d=this.value.replace(/\D/g,''); const a=document.getElementById('btnWhatsAppModalGerenciar'); if(a) a.href='https://wa.me/55'+d;"
+                  class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24] transition-all" />
+                <a id="btnWhatsAppModalGerenciar" href="https://wa.me/5581999528633" target="_blank" title="Chamar no WhatsApp"
+                  onclick="const d=(document.getElementById('modalGerenciarTelefone')?.value||'').replace(/\D/g,''); if(d) this.href='https://wa.me/55'+d;"
+                  class="px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center transition-colors shrink-0">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <!-- CPF -->
+            <div>
+              <label for="modalGerenciarCpf" class="block text-xs font-bold text-slate-700 mb-1.5">
+                CPF (Documento)
+              </label>
+              <input type="text" id="modalGerenciarCpf" placeholder="000.000.000-00" maxlength="14"
+                class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-800 placeholder-slate-400 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24] transition-all" />
+            </div>
+
+            <!-- Métrica Rápida de Histórico -->
+            <div class="pt-1">
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div>
+                  <label for="modalGerenciarPartidas" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Partidas Registradas</label>
+                  <span class="text-[11px] text-slate-400">Total no histórico</span>
+                </div>
+                <input type="number" id="modalGerenciarPartidas" min="0" max="999"
+                  class="w-20 text-center py-1.5 px-2 text-lg font-extrabold text-[#0B3B24] bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]">
+              </div>
             </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Próximo Vencimento</label>
-            <input type="date" id="modalGerenciarVencimento"
-                   class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Status do Pagamento</label>
-            <select id="modalGerenciarStatusPagamento" onchange="window.atualizarVisualStatusMensalidadeModal()"
-                    class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none cursor-pointer">
-              <option value="pendente">Pendente (Aguardando Pagamento)</option>
-              <option value="pago">Em dia (Pago)</option>
+
+          <!-- Seletor Físico de Categoria (Botões Táteis + Select sincronizado) -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5">
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">Modalidade do Cliente</span>
+            <select id="modalGerenciarCategoria" onchange="window.toggleModalGerenciarCamposMensalista()" class="hidden">
+              <option value="Mensalista">Mensalista (Horário Fixo em Contrato)</option>
+              <option value="Avulso">Avulso (Pagamento por Partida / Balcão)</option>
             </select>
+            <div class="grid grid-cols-2 gap-2.5 p-1 bg-slate-100 rounded-xl">
+              <button type="button" id="btnModalGerenciarFixo" onclick="window.selecionarCategoriaModalGerenciar('Mensalista')"
+                class="py-2.5 px-3 rounded-lg text-xs font-extrabold transition-all bg-[#0B3B24] text-white shadow-sm cursor-pointer">
+                Fixo (Mensalista)
+              </button>
+              <button type="button" id="btnModalGerenciarAvulso" onclick="window.selecionarCategoriaModalGerenciar('Avulso')"
+                class="py-2.5 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                Avulso
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Partidas no Mês (Contrato)</label>
-            <input type="number" id="modalGerenciarPartidasContratadas" min="1" max="31" value="4" placeholder="4"
-                   class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Dia da Semana Fixo</label>
-            <select id="modalGerenciarDiaSemana"
-                    class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none cursor-pointer">
-              <option value="segunda">Segunda-feira</option>
-              <option value="terca">Terça-feira</option>
-              <option value="quarta">Quarta-feira</option>
-              <option value="quinta">Quinta-feira</option>
-              <option value="sexta">Sexta-feira</option>
-              <option value="sabado">Sábado</option>
-              <option value="domingo">Domingo</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Quadra / Espaço Fixo *</label>
-            <select id="modalGerenciarQuadra"
-                    class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none cursor-pointer">
-              <option value="fut5">FUT 5 – SOCCER 5</option>
-              <option value="fut6">FUT 6 – SOCCER 6</option>
-              <option value="fut7">FUT 7 – SOCCER 7</option>
-              <option value="futmesa">FOOT TABLE – FUTMESA</option>
-              <option value="areia">AREIA – BEACH SPORTS</option>
-              <option value="society">QUADRA – ARENA CENTRAL</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Horário de Início Fixo</label>
-            <input type="time" id="modalGerenciarHorarioInicio" value="20:00"
-                   class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none">
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-purple-950 mb-1">Descrição / Observação do Horário</label>
-            <input type="text" id="modalGerenciarHorarioFixo" placeholder="Ex.: FUT 6 - 20:00 às 21:30"
-                   class="w-full px-3 py-2 text-xs font-bold bg-white border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-none">
-          </div>
+
         </div>
 
-        <!-- Botão Rápido: Dar Baixa / Registrar Pagamento Mensal -->
-        <div class="pt-1">
-          <button type="button" onclick="window.registrarBaixaMensalidadeCliente()" class="w-full flex items-center justify-center gap-2 bg-[#00a859] hover:bg-[#008f4c] active:scale-[0.99] text-white font-semibold text-xs py-2.5 px-4 rounded-xl shadow-xs transition cursor-pointer">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-            <span>Dar Baixa no Pagamento Mensal (+30 dias)</span>
-          </button>
-          <p class="text-[11px] text-purple-800/75 text-center mt-1.5">
-            Marca a mensalidade como em dia/paga, estende o vencimento em 30 dias e sincroniza nos bancos de dados na nuvem.
-          </p>
+        <!-- COLUNA DIREITA (7 cols): Detalhes do Contrato / Horário -->
+        <div class="lg:col-span-7">
 
-          <!-- Botão para Cancelar Mensalidade / Pelada Fixa -->
-          <div class="pt-2 mt-2 border-t border-purple-200/70 flex items-center justify-between">
-            <span class="text-[11px] font-bold text-purple-900">Encerrar vínculo do mensalista:</span>
-            <button type="button" onclick="window.cancelarMensalidadeClienteModal()" class="px-3.5 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95">
-              <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
-              <span>Cancelar Mensalidade / Pelada Fixa</span>
-            </button>
+          <!-- Painel Mensalista -->
+          <div id="modalGerenciarBoxMensalista" class="bg-white rounded-2xl border border-emerald-200/90 shadow-sm overflow-hidden">
+
+            <!-- Sub-header do Contrato -->
+            <div class="bg-emerald-50/80 px-5 py-3 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-[#0B3B24]">Contrato de Horário Fixo</h4>
+                <p class="text-[11px] font-medium text-emerald-800/70">Configuração financeira e reserva semanal</p>
+              </div>
+              <span id="modalGerenciarStatusTag" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                ● Em dia
+              </span>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-3.5">
+
+              <!-- Linha 1: Financeiro -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="modalGerenciarValorMensal" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Valor da Mensalidade (R$)
+                  </label>
+                  <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-emerald-700">R$</span>
+                    <input type="number" id="modalGerenciarValorMensal" step="0.01" placeholder="280.00"
+                      class="w-full pl-9 pr-3.5 py-2.5 text-sm font-extrabold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="modalGerenciarVencimento" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Próximo Vencimento
+                  </label>
+                  <input type="date" id="modalGerenciarVencimento"
+                    class="w-full px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]" />
+                </div>
+              </div>
+
+              <!-- Linha 2: Status do Pagamento e Partidas do Contrato -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="modalGerenciarStatusPagamento" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Status do Pagamento
+                  </label>
+                  <select id="modalGerenciarStatusPagamento" onchange="window.atualizarVisualStatusMensalidadeModal()"
+                    class="w-full px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24] cursor-pointer">
+                    <option value="pendente">Pendente (Aguardando Pagamento)</option>
+                    <option value="pago">Em dia (Pago)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="modalGerenciarPartidasContratadas" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Partidas no Contrato
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="const i=document.getElementById('modalGerenciarPartidasContratadas'); if(i) i.value=Math.max(1,(parseInt(i.value,10)||4)-1);"
+                      class="w-10 h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-extrabold text-base flex items-center justify-center transition cursor-pointer shrink-0">
+                      −
+                    </button>
+                    <input type="number" id="modalGerenciarPartidasContratadas" min="1" max="31" value="4"
+                      class="w-full text-center py-2.5 px-2 text-sm font-extrabold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]" />
+                    <button type="button" onclick="const i=document.getElementById('modalGerenciarPartidasContratadas'); if(i) i.value=Math.min(31,(parseInt(i.value,10)||4)+1);"
+                      class="w-10 h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base flex items-center justify-center transition cursor-pointer shrink-0 shadow-xs">
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="border-slate-100" />
+
+              <!-- Linha 3: Quadra e Dia -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="modalGerenciarQuadra" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Quadra / Espaço Fixo <span class="text-red-500">*</span>
+                  </label>
+                  <select id="modalGerenciarQuadra"
+                    class="w-full px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24] cursor-pointer">
+                    <option value="fut5">FUT 5 – SOCCER 5</option>
+                    <option value="fut6">FUT 6 – SOCCER 6</option>
+                    <option value="fut7">FUT 7 – SOCCER 7</option>
+                    <option value="futmesa">FOOT TABLE – FUTMESA</option>
+                    <option value="areia">AREIA – BEACH SPORTS</option>
+                    <option value="society">QUADRA – ARENA CENTRAL</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="modalGerenciarDiaSemana" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Dia da Semana Fixo
+                  </label>
+                  <select id="modalGerenciarDiaSemana"
+                    class="w-full px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24] cursor-pointer">
+                    <option value="segunda">Segunda-feira</option>
+                    <option value="terca">Terça-feira</option>
+                    <option value="quarta">Quarta-feira</option>
+                    <option value="quinta">Quinta-feira</option>
+                    <option value="sexta">Sexta-feira</option>
+                    <option value="sabado">Sábado</option>
+                    <option value="domingo">Domingo</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Linha 4: Horário de Início e Observação -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="modalGerenciarHorarioInicio" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Início Fixo
+                  </label>
+                  <input type="time" id="modalGerenciarHorarioInicio" value="20:00"
+                    class="w-full px-3.5 py-2.5 text-sm font-extrabold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]" />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="modalGerenciarHorarioFixo" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Descrição / Observação do Horário
+                  </label>
+                  <input type="text" id="modalGerenciarHorarioFixo" placeholder="Ex.: FUT 6 - 20:00 às 21:30"
+                    class="w-full px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-emerald-50/50 border border-emerald-200/80 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]" />
+                </div>
+              </div>
+
+              <!-- Extensão: Outros Dias e Horários do Contrato -->
+              <div class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="block text-xs font-bold text-slate-700">Outros Dias & Horários do Contrato</span>
+                    <span class="text-[11px] text-slate-500">Ex.: Segunda, Quarta e Sexta com horários iguais ou diferentes</span>
+                  </div>
+                  <button type="button" onclick="window.adicionarHorarioExtraContrato()"
+                    class="px-3 py-1.5 rounded-lg bg-[#0B3B24] hover:bg-[#145335] text-white text-xs font-bold transition cursor-pointer shrink-0 flex items-center gap-1">
+                    <span>+ Adicionar Dia</span>
+                  </button>
+                </div>
+                <div id="modalGerenciarHorariosExtrasLista" class="space-y-2"></div>
+              </div>
+
+              <!-- BLOCO DE AÇÕES DO CONTRATO -->
+              <div class="pt-2 space-y-4">
+                <div class="space-y-2 text-center">
+                  <button type="button" onclick="window.registrarBaixaMensalidadeCliente()"
+                    class="w-full py-3.5 px-4 rounded-xl bg-[#0D9F53] hover:bg-[#0B8746] active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                    <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0"></i>
+                    <span>Dar Baixa no Pagamento Mensal (+30 dias)</span>
+                  </button>
+                  <p class="text-[11px] font-medium text-slate-500 leading-relaxed px-2">
+                    Marca a mensalidade como em dia/paga, estende o vencimento em 30 dias e sincroniza nos bancos de dados na nuvem.
+                  </p>
+                </div>
+
+                <hr class="border-slate-200/80" />
+
+                <!-- Encerramento de Vínculo -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span class="text-xs font-bold text-slate-600">
+                    Encerrar vínculo do mensalista:
+                  </span>
+                  <button type="button" onclick="window.cancelarMensalidadeClienteModal()"
+                    class="px-4 py-2.5 rounded-xl bg-red-50/90 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer active:scale-95">
+                    <i data-lucide="ban" class="w-4 h-4 text-red-600 shrink-0"></i>
+                    <span>Cancelar Mensalidade / Pelada Fixa</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Rodapé de Ações do Modal -->
-      <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
-        <button type="button" onclick="window.handleExcluirClienteModal()" class="px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer flex items-center gap-1.5">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          <span>Excluir</span>
-        </button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="window.fecharModalGerenciarCliente()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
-            Cancelar
-          </button>
-          <button type="submit" id="btnSalvarClienteModal" class="px-5 py-2 text-xs font-bold text-white bg-[#042f1e] hover:bg-[#07442c] rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5">
-            <i data-lucide="check" class="w-4 h-4 text-[#00d672]"></i>
-            <span>Salvar Alterações</span>
-          </button>
+          <!-- Painel Alternativo: Cliente Avulso -->
+          <div id="modalGerenciarPainelAvulso" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-sm p-8 text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+              <i data-lucide="calendar" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <h4 class="text-base font-extrabold text-slate-800">Cliente na Modalidade Avulsa</h4>
+              <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1 leading-relaxed">
+                Este cliente não possui horário fixo reservado nem cobrança recorrente. As reservas são lançadas pontualmente na agenda.
+              </p>
+            </div>
+          </div>
+
         </div>
+
       </div>
     </form>
+
+    <!-- Rodapé de Ações -->
+    <footer class="bg-white px-5 sm:px-6 py-3 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+      <button type="button" onclick="window.handleExcluirClienteModal()"
+        class="px-3.5 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer flex items-center gap-1.5">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+        <span>Excluir</span>
+      </button>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="window.fecharModalGerenciarCliente()"
+          class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors cursor-pointer">
+          Fechar
+        </button>
+        <button type="submit" form="formGerenciarCliente" id="btnSalvarClienteModal"
+          class="px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white bg-[#0B3B24] hover:bg-[#145335] active:scale-[0.99] rounded-xl shadow-md shadow-emerald-950/15 transition-all flex items-center gap-2 cursor-pointer">
+          <i data-lucide="check" class="w-4 h-4 text-[#00d672]"></i>
+          <span>Salvar Cadastro</span>
+        </button>
+      </div>
+    </footer>
+
   </div>
 </div>
 
@@ -12034,7 +12182,16 @@ window.newCourtItem = newCourtItem;
     document.getElementById('modalGerenciarNome').value = cliente.name;
     document.getElementById('modalGerenciarTelefone').value = cliente.phone;
     document.getElementById('modalGerenciarCpf').value = cliente.cpf || '';
-    document.getElementById('modalGerenciarPartidas').value = cliente.matches;
+    const allBookings = (window.adminGameState && Array.isArray(window.adminGameState.bookings)) ? window.adminGameState.bookings : [];
+    const cNameNorm = (cliente.name || '').trim().toLowerCase();
+    const cPhoneDigits = (cliente.phone || '').replace(/\D/g, '');
+    const realMatchesCount = allBookings.filter(b => {
+      if (!b || b.status === 'cancelled' || b.customer_name === 'DELETED_SYNC') return false;
+      const bName = (b.customer_name || b.customerName || b.team_name || '').trim().toLowerCase();
+      const bPhone = (b.customer_phone || b.customerPhone || b.phone || '').replace(/\D/g, '');
+      return (cNameNorm && bName === cNameNorm) || (cPhoneDigits.length >= 8 && bPhone.endsWith(cPhoneDigits.slice(-8)));
+    }).length;
+    document.getElementById('modalGerenciarPartidas').value = Math.max(Number(cliente.matches) || 0, realMatchesCount);
     const inputPartidasMes = document.getElementById('modalGerenciarPartidasContratadas');
     if (inputPartidasMes) inputPartidasMes.value = cliente.partidasContratadas || 4;
     document.getElementById('modalGerenciarTitulo').textContent = cliente.name;
@@ -12056,6 +12213,9 @@ window.newCourtItem = newCourtItem;
     if (hInput) {
       hInput.value = cliente.startTime || cliente.start_time || '20:00';
     }
+    if (typeof window.carregarHorariosExtrasContrato === 'function') {
+      window.carregarHorariosExtrasContrato(cliente);
+    }
 
     // Status / Mensalidade e Vencimento
     const statusPay = window.obterStatusMensalidadeCliente(cliente);
@@ -12076,28 +12236,128 @@ window.newCourtItem = newCourtItem;
     if (modal) modal.style.display = 'none';
   };
 
+  window.selecionarCategoriaModalGerenciar = function(tipo) {
+    const sel = document.getElementById('modalGerenciarCategoria');
+    if (sel) sel.value = tipo;
+    window.toggleModalGerenciarCamposMensalista();
+  };
+
   window.toggleModalGerenciarCamposMensalista = function() {
     const cat = document.getElementById('modalGerenciarCategoria').value;
     const box = document.getElementById('modalGerenciarBoxMensalista');
+    const painelAvulso = document.getElementById('modalGerenciarPainelAvulso');
     const badge = document.getElementById('modalGerenciarBadgeCat');
+    const btnFixo = document.getElementById('btnModalGerenciarFixo');
+    const btnAvulso = document.getElementById('btnModalGerenciarAvulso');
+
     if (cat === 'Mensalista') {
       if (box) box.classList.remove('hidden');
+      if (painelAvulso) painelAvulso.classList.add('hidden');
+      if (btnFixo) btnFixo.className = 'py-2.5 px-3 rounded-lg text-xs font-extrabold transition-all bg-[#0B3B24] text-white shadow-sm cursor-pointer';
+      if (btnAvulso) btnAvulso.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
       if (badge) {
         badge.textContent = 'Mensalista';
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800';
+        badge.className = 'px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30';
       }
     } else {
       if (box) box.classList.add('hidden');
+      if (painelAvulso) painelAvulso.classList.remove('hidden');
+      if (btnAvulso) btnAvulso.className = 'py-2.5 px-3 rounded-lg text-xs font-extrabold transition-all bg-slate-800 text-white shadow-sm cursor-pointer';
+      if (btnFixo) btnFixo.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
       if (badge) {
         badge.textContent = 'Avulso';
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700';
+        badge.className = 'px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-white/15 text-slate-200 border border-white/20';
       }
     }
+  };
+
+  // =========================================================================
+  // EXTENSÃO DE MÚLTIPLOS DIAS / HORÁRIOS NO CONTRATO FIXO
+  // =========================================================================
+  window.__contratoHorariosExtras = [];
+
+  window.renderHorariosExtrasContrato = function() {
+    const container = document.getElementById('modalGerenciarHorariosExtrasLista');
+    if (!container) return;
+    if (!window.__contratoHorariosExtras.length) {
+      container.innerHTML = '<p class="text-[11px] text-slate-400 italic">Nenhum dia extra adicionado.</p>';
+      return;
+    }
+    const dias = [
+      ['segunda', 'Segunda-feira'], ['terca', 'Terça-feira'], ['quarta', 'Quarta-feira'],
+      ['quinta', 'Quinta-feira'], ['sexta', 'Sexta-feira'], ['sabado', 'Sábado'], ['domingo', 'Domingo']
+    ];
+    const quadras = [
+      ['fut5', 'FUT 5'], ['fut6', 'FUT 6'], ['fut7', 'FUT 7'],
+      ['futmesa', 'FUTMESA'], ['areia', 'AREIA'], ['society', 'ARENA CENTRAL']
+    ];
+    container.innerHTML = window.__contratoHorariosExtras.map((item, idx) => `
+      <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select onchange="window.__contratoHorariosExtras[${idx}].dia=this.value" class="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg">
+            ${dias.map(([v, l]) => `<option value="${v}" ${item.dia === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+          <select onchange="window.__contratoHorariosExtras[${idx}].quadra=this.value" class="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg">
+            ${quadras.map(([v, l]) => `<option value="${v}" ${item.quadra === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="time" value="${item.inicio || '20:00'}" onchange="window.__contratoHorariosExtras[${idx}].inicio=this.value"
+            class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg" />
+          <span class="text-xs font-bold text-slate-400">às</span>
+          <input type="time" value="${item.fim || '21:00'}" onchange="window.__contratoHorariosExtras[${idx}].fim=this.value"
+            class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg" />
+          <button type="button" onclick="window.removerHorarioExtraContrato(${idx})" title="Remover"
+            class="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-sm flex items-center justify-center cursor-pointer shrink-0">×</button>
+        </div>
+      </div>
+    `).join('');
+  };
+
+  window.adicionarHorarioExtraContrato = function() {
+    const q = document.getElementById('modalGerenciarQuadra')?.value || 'fut6';
+    const h = document.getElementById('modalGerenciarHorarioInicio')?.value || '20:00';
+    window.__contratoHorariosExtras.push({ dia: 'quarta', quadra: q, inicio: h, fim: '21:00' });
+    window.renderHorariosExtrasContrato();
+  };
+
+  window.removerHorarioExtraContrato = function(idx) {
+    window.__contratoHorariosExtras.splice(idx, 1);
+    window.renderHorariosExtrasContrato();
+  };
+
+  window.carregarHorariosExtrasContrato = function(cliente) {
+    try {
+      const obs = (cliente.observation || '').toString();
+      const idx = obs.indexOf('EXTRAS:::');
+      if (idx !== -1) {
+        const parsed = JSON.parse(obs.slice(idx + 9).trim());
+        if (Array.isArray(parsed)) {
+          window.__contratoHorariosExtras = parsed;
+          window.renderHorariosExtrasContrato();
+          return;
+        }
+      }
+      const map = JSON.parse(localStorage.getItem('arena_contrato_horarios_extras_v1') || '{}');
+      const key = (cliente.monthlyId || cliente.id || cliente.name || '').toString().toLowerCase();
+      window.__contratoHorariosExtras = Array.isArray(map[key]) ? map[key] : [];
+    } catch(e) {
+      window.__contratoHorariosExtras = [];
+    }
+    window.renderHorariosExtrasContrato();
   };
 
   // Salvar alterações e sincronizar com Supabase DB1 + DB2
   window.handleSalvarClienteModal = async function(e) {
     e.preventDefault();
+    try {
+      const key = (document.getElementById('modalGerenciarMonthlyId')?.value || document.getElementById('modalGerenciarId')?.value || document.getElementById('modalGerenciarNome')?.value || '').toString().toLowerCase();
+      if (key) {
+        const map = JSON.parse(localStorage.getItem('arena_contrato_horarios_extras_v1') || '{}');
+        map[key] = window.__contratoHorariosExtras || [];
+        localStorage.setItem('arena_contrato_horarios_extras_v1', JSON.stringify(map));
+      }
+    } catch(errEx) {}
     const btn = document.getElementById('btnSalvarClienteModal');
     if (btn) btn.disabled = true;
 
@@ -12187,7 +12447,7 @@ window.newCourtItem = newCourtItem;
             day_of_week: diaSemana,
             day_of_week_label: 'Toda ' + diaSemana + '-feira',
             status: 'active',
-            observation: horarioFixo ? ('[Horário: ' + horarioFixo + '] | [CPF: ' + cpf + ']') : ('[CPF: ' + cpf + ']')
+            observation: (horarioFixo ? ('[Horário: ' + horarioFixo + '] | [CPF: ' + cpf + ']') : ('[CPF: ' + cpf + ']')) + ((window.__contratoHorariosExtras && window.__contratoHorariosExtras.length) ? (' | EXTRAS:::' + JSON.stringify(window.__contratoHorariosExtras)) : '')
           };
 
           try {
