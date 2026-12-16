@@ -12940,6 +12940,10 @@ window.newCourtItem = newCourtItem;
               headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
             });
           }
+          if (window.vsync) {
+            window.vsync.push('delete_monthly', { id: monthlyId || id, name: nome });
+          }
+          }
           await fetch(dbUrl + '/rest/v1/monthly_members?responsible_name=eq.' + encodeURIComponent(nome), {
             method: 'DELETE',
             headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
