@@ -604,6 +604,30 @@ footer{background:#06150e;color:#fff;padding:25px 0}.footer-inner{display:flex;j
     console.warn('Supabase offline ou bloqueado:', e);
   }
 
+  // 🔄 FUNÇÃO UNIFICADA VSYNC (Site <-> Banco de Dados <-> APK em Tempo Real)
+  window.vsync = {
+    async push(action, payload) {
+      try {
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, payload })
+        });
+        try {
+          const bc = new BroadcastChannel('arena_limoeiro_sync');
+          bc.postMessage({ type: 'game_updated', action, payload });
+        } catch(e) {}
+        return res.ok ? await res.json().catch(() => ({ ok: true })) : { ok: false, status: res.status };
+      } catch(err) {
+        console.warn('[vsync.push] Erro:', err);
+        return { ok: false, error: err.message };
+      }
+    },
+    refresh() {
+      triggerClientDbRefresh();
+    }
+  };
+
   function triggerClientDbRefresh() {
     if (typeof applyClientSpacesOrder === 'function') {
       try { applyClientSpacesOrder(); } catch(e) {}

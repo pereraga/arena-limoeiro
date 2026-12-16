@@ -12270,6 +12270,31 @@ window.newCourtItem = newCourtItem;
     }
   };
 
+  // 🔄 FUNÇÃO UNIFICADA VSYNC (Admin/APK <-> Banco de Dados <-> Site em Tempo Real)
+  window.vsync = {
+    async push(action, payload) {
+      try {
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, payload })
+        });
+        try {
+          const bc = new BroadcastChannel('arena_limoeiro_sync');
+          bc.postMessage({ type: 'game_updated', action, payload });
+        } catch(e) {}
+        return res.ok ? await res.json().catch(() => ({ ok: true })) : { ok: false, status: res.status };
+      } catch(err) {
+        console.warn('[vsync.push] Erro:', err);
+        return { ok: false, error: err.message };
+      }
+    },
+    refresh() {
+      if (typeof window.pullDataFromCloudDatabases === 'function') window.pullDataFromCloudDatabases();
+      if (typeof window.pullCourtsFromCloud === 'function') window.pullCourtsFromCloud();
+    }
+  };
+
   // =========================================================================
   // EXTENSÃO DE MÚLTIPLOS DIAS / HORÁRIOS NO CONTRATO FIXO
   // =========================================================================
@@ -12472,6 +12497,7 @@ window.newCourtItem = newCourtItem;
               },
               body: JSON.stringify(monthlyPayload)
             });
+            if (window.vsync) window.vsync.push('push_monthly', monthlyPayload);
             if (!res.ok) {
               await fetch(dbUrl + '/rest/v1/monthly_members?id=eq.' + encodeURIComponent(mId), {
                 method: 'PATCH',
