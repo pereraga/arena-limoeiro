@@ -8,6 +8,7 @@ const srcHash = crypto.createHash('sha256').update(content).digest('hex');
 
 const targets = [
   path.join(__dirname, '..', 'public', 'index-sistema1.html'),
+  path.join(__dirname, '..', 'public', 'g-0db84b071e8a92dad390628740c42b7855d7b55d8a17d808.html'),
   path.join(__dirname, '..', 'public', 'sistema1.html'),
   'C:/Users/PC/Downloads/painel-adm-arenalimoeiro-completo.html'
 ];
