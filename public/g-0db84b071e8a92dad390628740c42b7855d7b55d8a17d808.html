@@ -5633,11 +5633,11 @@ window.newCourtItem = newCourtItem;
                 </div>
 
                 <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <label for="modalGerenciarPartidasContratadas" class="block text-xs font-bold text-slate-700">
+                  <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                    <label for="modalGerenciarPartidasContratadas" class="block text-xs font-bold text-slate-700 whitespace-nowrap">
                       Partidas no Contrato
                     </label>
-                    <span id="modalGerenciarPartidasRestantesBadge" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <span id="modalGerenciarPartidasRestantesBadge" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                       Restam: 4
                     </span>
                   </div>
@@ -12342,8 +12342,8 @@ window.newCourtItem = newCourtItem;
     if (!badge) return;
     badge.textContent = `Restam: ${restantes} (${total} - ${jogadas})`;
     badge.className = restantes > 0
-      ? 'text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full'
-      : 'text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full';
+      ? 'text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0'
+      : 'text-[10px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0';
   };
 
   window.carregarHorariosExtrasContrato = function(cliente) {
