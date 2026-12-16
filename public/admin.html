@@ -15706,6 +15706,10 @@ const cancelGame = window.cancelGame = async function(id, evt) {
               console.log('[Realtime ' + channelName + '] Alteração em courts:', payload);
               if (typeof window.pullCourtsFromCloud === 'function') window.pullCourtsFromCloud();
             })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, (payload) => {
+              console.log('[Realtime ' + channelName + '] Alteração em customers:', payload);
+              if (typeof window.pullDataFromCloudDatabases === 'function') window.pullDataFromCloudDatabases();
+            })
             .subscribe((status) => {
               console.log('[Realtime ' + channelName + '] Status:', status);
             });
@@ -15772,6 +15776,17 @@ const cancelGame = window.cancelGame = async function(id, evt) {
         window.pullCourtsFromCloud();
       }
     }, 2500);
+
+    // Sincronização imediata ao reabrir o APK/aba ou reconectar à internet
+    const triggerImmediateAdminSync = () => {
+      if (document.hidden) return;
+      if (typeof window.pullDataFromCloudDatabases === 'function') window.pullDataFromCloudDatabases();
+      if (typeof window.pullCourtsFromCloud === 'function') window.pullCourtsFromCloud();
+    };
+    document.addEventListener('visibilitychange', triggerImmediateAdminSync);
+    window.addEventListener('focus', triggerImmediateAdminSync);
+    window.addEventListener('online', triggerImmediateAdminSync);
+    document.addEventListener('resume', triggerImmediateAdminSync);
 
     // Sincronização instantânea ao reativar a aba
     document.addEventListener('visibilitychange', () => {
