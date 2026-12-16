@@ -757,6 +757,7 @@ footer{background:#06150e;color:#fff;padding:25px 0}.footer-inner{display:flex;j
 
       if (Array.isArray(bookings)) {
         bookings.forEach(b => {
+          if (!b || b.customer_name === 'DELETED_SYNC' || (b.observation && String(b.observation).includes('TOMBSTONE:::'))) return;
           let s = b.start_time || (b.time ? b.time.split(' ')[0] : '');
           let e = b.end_time || (b.time ? (b.time.includes(' às ') ? b.time.split(' às ')[1] : '') : '');
           if (s) {
