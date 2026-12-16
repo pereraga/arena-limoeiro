@@ -12187,16 +12187,7 @@ window.newCourtItem = newCourtItem;
     document.getElementById('modalGerenciarNome').value = cliente.name;
     document.getElementById('modalGerenciarTelefone').value = cliente.phone;
     document.getElementById('modalGerenciarCpf').value = cliente.cpf || '';
-    const allBookings = (window.adminGameState && Array.isArray(window.adminGameState.bookings)) ? window.adminGameState.bookings : [];
-    const cNameNorm = (cliente.name || '').trim().toLowerCase();
-    const cPhoneDigits = (cliente.phone || '').replace(/\D/g, '');
-    const realMatchesCount = allBookings.filter(b => {
-      if (!b || b.status === 'cancelled' || b.customer_name === 'DELETED_SYNC') return false;
-      const bName = (b.customer_name || b.customerName || b.team_name || '').trim().toLowerCase();
-      const bPhone = (b.customer_phone || b.customerPhone || b.phone || '').replace(/\D/g, '');
-      return (cNameNorm && bName === cNameNorm) || (cPhoneDigits.length >= 8 && bPhone.endsWith(cPhoneDigits.slice(-8)));
-    }).length;
-    document.getElementById('modalGerenciarPartidas').value = Math.max(Number(cliente.matches) || 0, realMatchesCount);
+    document.getElementById('modalGerenciarPartidas').value = 4;
     const inputPartidasMes = document.getElementById('modalGerenciarPartidasContratadas');
     if (inputPartidasMes) inputPartidasMes.value = cliente.partidasContratadas || 4;
     if (typeof window.atualizarPartidasRestantesContrato === 'function') {
