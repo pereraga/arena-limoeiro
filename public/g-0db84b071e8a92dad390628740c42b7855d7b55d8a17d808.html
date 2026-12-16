@@ -12290,6 +12290,8 @@ window.newCourtItem = newCourtItem;
       }
     },
     refresh() {
+      window.__lastPullSuccessTs = 0;
+      window.__lastBookingsSig = null;
       if (typeof window.pullDataFromCloudDatabases === 'function') window.pullDataFromCloudDatabases();
       if (typeof window.pullCourtsFromCloud === 'function') window.pullCourtsFromCloud();
     }
