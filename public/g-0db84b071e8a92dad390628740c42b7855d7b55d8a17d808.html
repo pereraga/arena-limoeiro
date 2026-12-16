@@ -5633,17 +5633,22 @@ window.newCourtItem = newCourtItem;
                 </div>
 
                 <div>
-                  <label for="modalGerenciarPartidasContratadas" class="block text-xs font-bold text-slate-700 mb-1.5">
-                    Partidas no Contrato
-                  </label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="modalGerenciarPartidasContratadas" class="block text-xs font-bold text-slate-700">
+                      Partidas no Contrato
+                    </label>
+                    <span id="modalGerenciarPartidasRestantesBadge" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      Restam: 4
+                    </span>
+                  </div>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="const i=document.getElementById('modalGerenciarPartidasContratadas'); if(i) i.value=Math.max(1,(parseInt(i.value,10)||4)-1);"
+                    <button type="button" onclick="const i=document.getElementById('modalGerenciarPartidasContratadas'); if(i){i.value=Math.max(1,(parseInt(i.value,10)||4)-1); window.atualizarPartidasRestantesContrato();}"
                       class="w-10 h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-extrabold text-base flex items-center justify-center transition cursor-pointer shrink-0">
                       −
                     </button>
-                    <input type="number" id="modalGerenciarPartidasContratadas" min="1" max="31" value="4"
+                    <input type="number" id="modalGerenciarPartidasContratadas" min="1" max="31" value="4" oninput="window.atualizarPartidasRestantesContrato()"
                       class="w-full text-center py-2.5 px-2 text-sm font-extrabold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-[#0B3B24]" />
-                    <button type="button" onclick="const i=document.getElementById('modalGerenciarPartidasContratadas'); if(i) i.value=Math.min(31,(parseInt(i.value,10)||4)+1);"
+                    <button type="button" onclick="const i=document.getElementById('modalGerenciarPartidasContratadas'); if(i){i.value=Math.min(31,(parseInt(i.value,10)||4)+1); window.atualizarPartidasRestantesContrato();}"
                       class="w-10 h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base flex items-center justify-center transition cursor-pointer shrink-0 shadow-xs">
                       +
                     </button>
@@ -12194,6 +12199,9 @@ window.newCourtItem = newCourtItem;
     document.getElementById('modalGerenciarPartidas').value = Math.max(Number(cliente.matches) || 0, realMatchesCount);
     const inputPartidasMes = document.getElementById('modalGerenciarPartidasContratadas');
     if (inputPartidasMes) inputPartidasMes.value = cliente.partidasContratadas || 4;
+    if (typeof window.atualizarPartidasRestantesContrato === 'function') {
+      window.atualizarPartidasRestantesContrato();
+    }
     document.getElementById('modalGerenciarTitulo').textContent = cliente.name;
     document.getElementById('modalGerenciarAvatar').textContent = cliente.name.charAt(0).toUpperCase();
 
@@ -12324,6 +12332,18 @@ window.newCourtItem = newCourtItem;
   window.removerHorarioExtraContrato = function(idx) {
     window.__contratoHorariosExtras.splice(idx, 1);
     window.renderHorariosExtrasContrato();
+  };
+
+  window.atualizarPartidasRestantesContrato = function() {
+    const total = parseInt(document.getElementById('modalGerenciarPartidasContratadas')?.value, 10) || 0;
+    const jogadas = parseInt(document.getElementById('modalGerenciarPartidas')?.value, 10) || 0;
+    const restantes = Math.max(0, total - jogadas);
+    const badge = document.getElementById('modalGerenciarPartidasRestantesBadge');
+    if (!badge) return;
+    badge.textContent = `Restam: ${restantes} (${total} - ${jogadas})`;
+    badge.className = restantes > 0
+      ? 'text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full'
+      : 'text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full';
   };
 
   window.carregarHorariosExtrasContrato = function(cliente) {
